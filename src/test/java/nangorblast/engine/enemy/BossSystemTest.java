@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 import nangorblast.TestWorlds;
 import nangorblast.core.Position;
+import nangorblast.model.boss.HeavyPunch;
 import nangorblast.model.Damage;
 import nangorblast.model.DamageSource;
 import nangorblast.model.GameWorld;
@@ -157,5 +158,16 @@ class BossSystemTest {
         secondsUntil(system, world, boss, BossAttackState.WARNING);
         secondsUntil(system, world, boss, BossAttackState.ACTIVE);
         secondsUntil(system, world, boss, BossAttackState.COOLDOWN);
+    }
+
+    @Test
+    void straightAttackStopsAtBlock() {
+        GameWorld world = TestWorlds.fromAscii("P..#...");
+        TestBoss boss = addBoss(world, new HeavyPunch());
+        BossSystem system = new BossSystem();
+
+        secondsUntil(system, world, boss, BossAttackState.WARNING);
+
+        assertEquals(Set.of(new Position(4, 0)), boss.tiles());
     }
 }
