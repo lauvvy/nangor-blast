@@ -13,17 +13,20 @@ import nangorblast.core.Position;
 import nangorblast.model.Damage;
 import nangorblast.model.DamageSource;
 import nangorblast.model.GameWorld;
+import nangorblast.model.block.Block;
 import nangorblast.model.boss.AttackPattern;
 import nangorblast.model.boss.Boss;
 import nangorblast.model.boss.BossAttackState;
 import nangorblast.model.boss.BossPhase;
+import nangorblast.model.boss.HeavyPunch;
+import nangorblast.model.boss.SpinAttack;
 import org.junit.jupiter.api.Test;
 
 class BossSystemTest {
     private static final double DT = 0.05;
 
     private record FakeAttack(String name, double length, boolean designated) implements AttackPattern {
-        @Override 
+        @Override
         public boolean isUsable(Boss boss, GameWorld world, BossPhase phase) {
             return true;
         }
@@ -70,6 +73,12 @@ class BossSystemTest {
         }
         return ticks * DT;
     }
+    
+    private static void reachCooldownAfterAnAttack(BossSystem system, GameWorld world, Boss boss) {
+        secondsUntil(system, world, boss, BossAttackState.WARNING);
+        secondsUntil(system, world, boss, BossAttackState.ACTIVE);
+        secondsUntil(system, world, boss, BossAttackState.COOLDOWN);
+    }
 
     @Test
     void followsWarningActiveAndCooldownTimings() {
@@ -83,7 +92,7 @@ class BossSystemTest {
         assertEquals(5.0, secondsUntil(system, world, boss, BossAttackState.WARNING), 0.06);
     }
 
-    @Test 
+    @Test
     void isVulnerableOnlyForFourSecondsAfterADesignatedAttack() {
         GameWorld world = TestWorlds.fromAscii("P.......");
         TestBoss boss = addBoss(world, new FakeAttack("designated", 1.0, true));
@@ -153,9 +162,48 @@ class BossSystemTest {
         }
     }
 
-    private static void reachCooldownAfterAnAttack(BossSystem system, GameWorld world, Boss boss) {
+    @Test
+    void straightAttackStopsAtBlock() {
+        GameWorld world = TestWorlds.fromAscii("P..#...");
+        TestBoss boss = addBoss(world, new HeavyPunch());
+        BossSystem system = new BossSystem();
+
         secondsUntil(system, world, boss, BossAttackState.WARNING);
+
+        assertEquals(Set.of(new Position(4, 0)), boss.tiles());
+    }
+
+    @Test
+    void bossAttackDoesNotDamageBlocks() {
+        GameWorld world = TestWorlds.fromAscii("P...#..");
+        TestBoss boss = addBoss(world, new SpinAttack());
+        BossSystem system = new BossSystem();
+        Block block = world.firstAt(new Position(4, 0), Block.class).orElseThrow();
+
+        secondsUntil(system, world, boss, BossAttackState.WARNING);
+        assertTrue(boss.tiles().contains(new Position(4, 0)));
         secondsUntil(system, world, boss, BossAttackState.ACTIVE);
         secondsUntil(system, world, boss, BossAttackState.COOLDOWN);
+
+        assertTrue(block.isActive());
+    }
+
+    @Test
+    void warningTilesAreInTheWorldForExactlyOneSecond() {
+        GameWorld world = TestWorlds.fromAscii("P.......");
+        TestBoss boss = addBoss(world, new FakeAttack("fake", 1.0, false));
+        BossSystem system = new BossSystem();
+
+        secondsUntil(system, world, boss, BossAttackState.WARNING);
+        assertFalse(world.warningTiles().isEmpty());
+        assertEquals(boss.tiles(), world.warningTiles());
+
+        run(system, world, 19);
+        assertEquals(BossAttackState.WARNING, boss.state());
+        assertFalse(world.warningTiles().isEmpty());
+
+        run(system, world, 1);
+        assertEquals(BossAttackState.ACTIVE, boss.state());
+        assertTrue(world.warningTiles().isEmpty());
     }
 }
