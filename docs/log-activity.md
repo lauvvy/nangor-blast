@@ -7,7 +7,7 @@ Aturan pengisian:
 - Tambahkan satu baris di tabel milik sendiri setiap hari mengerjakan sesuatu.
 - **Kegiatan** menyebut ID task dari `TODO.md` bila ada. **Hasil** menyebut apa yang sudah jalan dan bug yang masih ada.
 - Jangan menyalin isi milik anggota lain.
-- Laura mengekspor dokumen ini menjadi satu PDF pada task `S-08`; setiap anggota tetap mengisi catatan kegiatannya sendiri.
+- Areli mengekspor dokumen ini menjadi satu PDF pada task `S-08`; keempat anggota tetap mengisi catatan kegiatannya sendiri.
 
 ## Laura Paula Gosal / 18225060
 
@@ -31,6 +31,7 @@ Aturan pengisian:
 | 19 November 2026 | Pembaruan pemilik tugas | Mengembalikan susunan tugas semula, lalu mengalihkan M-01/M-02/M-05 ke Laura, M-03/M-04/X-03 ke Marshall, dan M-06/S-07/S-08 ke Ilham. ID, isi, status, branch, dependency, dan deadline tugas tetap. Pembagian peran dan reviewer diselaraskan. |
 | 19 November 2026 | Koreksi penanggung jawab S-08 | Activity log PDF dialihkan ke Laura sesuai koreksi pembagian tugas. Tugas lain beserta ID, isi, status, branch, dan deadline tetap. |
 | 19 November 2026 | `M-01` format map, MapLoader, dan EntityFactory (`feat/M-01-map-loader`) | Menambahkan file Red Mountain sesuai layout spesifikasi, pembacaan UTF-8, pemeriksaan struktur dan karakter, serta pembuatan entitas berdasarkan koordinat. Factory menerima pembuat enemy, boss, dan lava dari modul terkait; boss dan lava pada pengujian memakai fixture khusus tes karena kelas produksi belum tersedia. `gradlew clean build test` dengan JDK 21 dan `-Xlint:all -Werror` berhasil: 194 tes lulus, termasuk 53 tes mapio, tanpa gagal atau dilewati. Integrasi aplikasi mengikuti C-09; validasi gameplay mengikuti M-02. Menunggu review dan merge. |
+| 30 November 2026 | Mengembalikan pembagian tugas empat orang di main | Mengembalikan tanggung jawab map, lingkungan, konfigurasi, Map Maker, booklet, dan activity log kepada Areli pada enam dokumen. ID, cakupan, status, branch, deadline, serta catatan progres implementasi tetap dipertahankan. Branch docs/rebalance-three-contributors tetap menyimpan pembagian tiga orang. |
 
 ## Marshall Farrell Attalla K / 18225062
 
@@ -59,3 +60,9 @@ Aturan pengisian:
 | 28 November 2026 | `E-06` Hades phase 2 | Mengubah `tiles` di `HeavyPunch`, `SpinAttack`, `GroundSlam`, dan `BeamAttack` untuk disesuaikan dengan fase 2. Menambah 4 tes di `HadesAttackTes` untuk serangan hades fase 2. |
 | 28 November 2026 | `E-07` tes serangan boss berhenti di blok | Menambah tes `straightAttackStopsAtABlock` di `BossSystemTest`. |
 | 29 November 2026 | `E-07` tes blokir dan tile peringatan | Menambah tes serangan lurus berhenti di blok, serangan boss tidak merusak blok, dan tile peringatan ada tepat 1 detik di `BossSystemTest`. |
+
+## Areli Matthew Widodo / 18225102
+
+| Waktu | Kegiatan | Hasil |
+| --- | --- | --- |
+| | | |
