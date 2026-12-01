@@ -2,7 +2,7 @@
 
 Local tracker for the four-person team. IDs, owners, and due dates come from the Implementation Plan in [`ARCHITECTURE.md`](ARCHITECTURE.md), where each task's completion criteria are written.
 
-**Last updated** 30 November 2026
+**Last updated** 1 December 2026
 
 ## How to use this file
 
@@ -83,8 +83,8 @@ Local tracker for the four-person team. IDs, owners, and due dates come from the
 
 | ID | Task | Owner | Branch | Spec | Status | Due | Next step or verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M-01 | Map format, loader, entity factory | Areli | `feat/M-01-map-loader` | F00.2, F07.1, F07.2 | In progress | 15 Nov | 19 Nov: implemented UTF-8 file loading, structural parsing, and entity creation. `gradlew clean build test` passes on JDK 21 with `-Xlint:all -Werror`: 194 tests, including 53 mapio tests; no failures or skips. Verified every tile in the supplied Red Mountain layout, fresh worlds, malformed input, I/O errors, and factory contracts. Boss/lava tests use fixtures pending E-04/E-05 and M-03. Awaiting review/merge; application wiring remains C-09 and gameplay validation M-02. |
-| M-02 | Map validator | Areli | `feat/M-02-map-validator` | F00.3 | Pending | 19 Nov | Starts after M-01. |
+| M-01 | Map format, loader, entity factory | Areli | `feat/M-01-map-loader` | F00.2, F07.1, F07.2 | In progress | 15 Nov | 1 Dec: The initial loader and entity factory are on `main` (`b758cd4`). The Map class diagram alignment was pushed to `feat/M-01-map-loader` (`4113ae2`). Clean build on JDK 21 passed 240 tests, including 65 mapio and terrain tests. The alignment is awaiting review and merge. |
+| M-02 | Map validator | Areli | `feat/M-02-map-validator` | F00.3 | In progress | 19 Nov | 1 Dec: The 14 × 10 layout, entity counts, spawn placement, and route validation were pushed to `feat/M-02-map-validator` (`474bee1`). Invalid maps report the failed rule. Clean build on JDK 21 passed 258 tests, including 18 validator tests. Awaiting review and merge. |
 | M-03 | Tiles and Lava Tile cycle | Areli | `feat/M-03-lava-cycle` | F07.3.3 | Pending | 21 Nov | Starts after C-01. ERUPTING duration awaits PRD open question 2. |
 | M-04 | Lava damage and warning tiles | Areli | `feat/M-04-lava-damage` | F07.3.3, F01.2.2 | Pending | 23 Nov | Starts after M-03. |
 | M-05 | Configuration files | Areli | `feat/M-05-config` | F05.2, F06.3 | Pending | 24 Nov | Starts after M-01. |
