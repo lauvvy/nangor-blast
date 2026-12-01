@@ -61,6 +61,7 @@ Aturan pengisian:
 | 28 November 2026 | `E-06` Hades phase 2 | Mengubah `tiles` di `HeavyPunch`, `SpinAttack`, `GroundSlam`, dan `BeamAttack` untuk disesuaikan dengan fase 2. Menambah 4 tes di `HadesAttackTes` untuk serangan hades fase 2. |
 | 28 November 2026 | `E-07` tes serangan boss berhenti di blok | Menambah tes `straightAttackStopsAtABlock` di `BossSystemTest`. |
 | 29 November 2026 | `E-07` tes blokir dan tile peringatan | Menambah tes serangan lurus berhenti di blok, serangan boss tidak merusak blok, dan tile peringatan ada tepat 1 detik di `BossSystemTest`. |
+| 1 Desember 2026 | `M-06` layar How to Play dan README | Menambah kontrol menu di layar How to Play dan 2 tes `GameFlowTest`. Memperbarui tabel fitur di `README.md`. Tes hijau. Belum dilihat di terminal sungguhan. |
 
 ## Areli Matthew Widodo / 18225102
 
