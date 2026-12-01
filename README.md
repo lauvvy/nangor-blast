@@ -10,20 +10,20 @@ The course asks each group to show object-oriented design in a working program: 
 
 ## Key Features
 
-Nothing is implemented yet. The status column is updated as tasks in [`TODO.md`](docs/TODO.md) are completed.
+The status column follows [`TODO.md`](docs/TODO.md). Last checked on 1 December 2026.
 
 | Feature | Description | Status |
 | --- | --- | --- |
-| F00 | Game initialization, map validation, restart | Not started |
-| F01 | Player movement, lives, respawn | Not started |
-| F02 | Normal, Pumped, and Remote Bomb | Not started |
-| F03 | Explosion | Not started |
-| F04 | Indestructible, Destructible, and Reinforced Block | Not started |
-| F05 | Patrol and Chase enemies, boss Hades | Not started |
+| F00 | Game initialization, map validation, restart | In progress |
+| F01 | Player movement, lives, respawn | Done |
+| F02 | Normal, Pumped, and Remote Bomb | In progress |
+| F03 | Explosion | In progress |
+| F04 | Indestructible, Destructible, and Reinforced Block | Done |
+| F05 | Patrol and Chase enemies, boss Hades | Done in code and tests; not yet placed on the real map |
 | F06 | Five power-ups | Not started |
-| F07 | Red Mountain map with Lava Tiles | Not started |
+| F07 | Red Mountain map with Lava Tiles | In progress |
 | F08 | Score | Not started |
-| F09 | Menu, game states, pause, game over | Not started |
+| F09 | Menu, game states, pause, game over | Done |
 | B01 | GUI (bonus) | Not started |
 | B02 | Bomb Kick (bonus) | Not started |
 | B03 | Map Maker (bonus) | Not started |
@@ -97,6 +97,5 @@ Task-level detail is in [`TODO.md`](docs/TODO.md).
 | [`WORKFLOW.md`](docs/WORKFLOW.md) | Working rules, Git workflow, and definition of done |
 | [`DESIGN.md`](docs/DESIGN.md) | Terminal glyphs and GUI visual rules |
 | [Class Diagram Nangor Blast](docs/diagram/Class%20Diagram%20Nangor%20Blast.drawio) | Full class diagram with attributes and operations, plus six package detail pages; proposed additions are marked as planned |
-| [`CLAUDE.md`](CLAUDE.md) | Instructions for the coding agent |
 | [`IF2010 Spesifikasi Tugas Besar.md`](docs/IF2010%20Spesifikasi%20Tugas%20Besar.md) | The course specification |
 | [`log-activity.md`](docs/log-activity.md) | Activity log per member, for Milestone 2 |

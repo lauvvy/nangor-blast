@@ -216,6 +216,10 @@ public final class GameFlow implements CommandHandler {
                         + key.apply(Action.SELECT_REMOTE) + "  Normal Pumped Remote"),
                 row("Detonate", key.apply(Action.DETONATE) + "  Remote Bomb"),
                 row("Pause", key.apply(Action.PAUSE)),
+                row("Menu", key.apply(Action.MOVE_UP) + " " + key.apply(Action.MOVE_DOWN) + " "
+                        + key.apply(Action.CONFIRM) + " " + key.apply(Action.BACK) + "  Move Choose Back"),
+                row("Choose", key.apply(Action.CHOICE_1) + " " + key.apply(Action.CHOICE_2) + " "
+                        + key.apply(Action.CHOICE_3) + "  Item 1 2 3"),
                 "Blasts, enemies, lava, and Hades hurt."),
                 List.of(new Item("Back", this::pop)), this::pop, false);
     }

@@ -88,7 +88,7 @@ Local tracker for the four-person team. IDs, owners, and due dates come from the
 | M-03 | Tiles and Lava Tile cycle | Areli | `feat/M-03-lava-cycle` | F07.3.3 | Pending | 21 Nov | Starts after C-01. ERUPTING duration awaits PRD open question 2. |
 | M-04 | Lava damage and warning tiles | Areli | `feat/M-04-lava-damage` | F07.3.3, F01.2.2 | Pending | 23 Nov | Starts after M-03. |
 | M-05 | Configuration files | Areli | `feat/M-05-config` | F05.2, F06.3 | Pending | 24 Nov | Starts after M-01. |
-| M-06 | How to Play text, README feature table | Areli | `feat/M-06-how-to-play` | F09.1.1 | Pending | 26 Nov | Can start any time. |
+| M-06 | How to Play text, README feature table | Ilham | `feat/M-06-how-to-play` | F09.1.1 | In progress | 26 Nov | Layar How to Play kini memuat tujuan dan semua 15 kontrol dari key bindings (menambah kontrol menu: gerak, pilih, kembali, dan nomor). `GameFlowTest` menambah 2 tes: setiap kontrol dan tujuan tampil, dan tombol dibaca dari fungsi binding, bukan huruf tetap. Tabel fitur dan tabel tim di `README.md` diperbarui sesuai `TODO.md`. |
 
 ## GUI (bonus B01)
 
