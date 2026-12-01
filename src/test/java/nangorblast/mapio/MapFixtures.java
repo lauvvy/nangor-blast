@@ -4,20 +4,19 @@ import java.util.List;
 import nangorblast.core.EntityKind;
 import nangorblast.core.Position;
 import nangorblast.model.Entity;
-import nangorblast.model.Hostile;
+import nangorblast.model.boss.Hades;
 import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.enemy.PatrolBehavior;
+import nangorblast.model.map.Tile;
 
-/** Test-only boss and lava fixtures until E-04/E-05 and M-03 supply production classes. */
+/** Production actors and a dormant terrain fixture until M-03 supplies LavaTile. */
 final class MapFixtures {
 
     private MapFixtures() {
     }
 
     static EntityFactory factory(double playerSpeed) {
-        return new EntityFactory(playerSpeed, MapFixtures::enemy,
-                position -> new TestHostile(position, EntityKind.BOSS),
-                position -> new TestEntity(position, EntityKind.LAVA_DORMANT));
+        return new EntityFactory(playerSpeed, MapFixtures::enemy, Hades::new, TestLava::new);
     }
 
     static NormalEnemy enemy(Position position) {
@@ -38,14 +37,14 @@ final class MapFixtures {
         }
     }
 
-    static final class TestHostile extends TestEntity implements Hostile {
-        TestHostile(Position position, EntityKind kind) {
-            super(position, kind);
+    static final class TestLava extends Tile {
+        TestLava(Position position) {
+            super(position);
         }
 
         @Override
-        public boolean blocksMovementOf(Entity mover) {
-            return mover != this;
+        public EntityKind kind() {
+            return EntityKind.LAVA_DORMANT;
         }
     }
 }
