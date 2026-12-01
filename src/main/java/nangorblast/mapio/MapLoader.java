@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
@@ -68,8 +67,7 @@ public final class MapLoader {
     }
 
     /**
-     * Checks the entire text before invoking any entity constructors. This is structural
-     * parsing only; fixed dimensions, gameplay counts, and reachability belong to M-02.
+     * Checks the layout and gameplay rules before invoking any entity constructors.
      * Coordinates in error messages are one-based; {@link Position} is zero-based.
      */
     public GameWorld parse(String name, List<String> rows, Random random) {
@@ -77,13 +75,8 @@ public final class MapLoader {
         Objects.requireNonNull(random, "random");
         List<String> copy;
         try {
-            List<String> normalized = new ArrayList<>(MapValidator.copyRows(rows));
-            String first = normalized.get(0);
-            if (first.startsWith("\uFEFF")) {
-                normalized.set(0, first.substring(1));
-            }
-            copy = List.copyOf(normalized);
-            validator.validate(copy);
+            copy = MapValidator.normalizeRows(rows);
+            validator.validateLayout(copy);
         } catch (InvalidMapException ex) {
             throw new InvalidMapException("Map '" + name + "': " + ex.getMessage(), ex);
         }

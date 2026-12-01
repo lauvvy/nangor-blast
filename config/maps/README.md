@@ -41,8 +41,8 @@ Following `docs/diagram/Class Diagram Map.drawio`, the loader separates
 `readRows(path)`, validation through its `MapValidator`, and
 `EntityFactory.populate(world, rows)`. `readRows` only decodes UTF-8 text;
 `parse` removes one initial BOM, copies the rows, and validates them before
-constructing the world. The validator currently enforces M-01's structural
-rules; the full gameplay rules remain M-02.
+constructing the world. Both `load` and `parse` enforce the Red Mountain
+rules described below.
 
 `EntityFactory.create(symbol, position)` returns an `Entity` for every
 supported symbol, including `FloorTile` for `.`. `populate` accepts a fresh
@@ -86,13 +86,29 @@ file, malformed UTF-8, unknown character, ragged map, or missing/duplicate
 `P` produces `InvalidMapException`. File errors name the path and preserve
 their cause. The loader returns a world only after construction succeeds.
 
-M-01 covers text parsing and entity creation. M-02 adds the fixed 14 × 10
-dimensions, gameplay counts, walkability, and reachability checks; the
-parser currently also accepts smaller rectangular maps for tests. The
-diagram's `MapRule` and rule-bearing exceptions are part of M-02. M-05
-supplies `GameConfig`, the factory's `config` field, `assignPatrolPaths`,
-and the Patrol/Chase split. The real
-boss is supplied by the existing `Hades` class. Loader tests use production
-`NormalEnemy` and `Hades` constructors and a dormant test tile until M-03
-supplies `LavaTile`. C-09 connects the loader to `app/GameFactory` and replaces
-the MVP-0 `StandInMap`.
+## Red Mountain validation (F00.3)
+
+`MapValidator.validate(rows)` checks an in-memory layout using the same
+rules as the loader. It expects a 14 × 10 grid with one `P`, five `E`,
+one `B`, and one `X`. One symbol per cell keeps spawn markers distinct
+in the file. The factory stages the actual entities and checks that their
+spawn positions are distinct and walkable before adding them to the world.
+
+The validator checks for a route from the player to the boss area and
+the exit. It then looks for reachable bomb placements that let the player
+retreat beyond the flames. Permanent walls stop movement and blasts.
+Normal and Pumped Bombs clear Destructible Blocks, and only Pumped Bombs
+clear Reinforced Blocks. Lava is traversable between eruptions. The check
+requires a way to defeat all enemies and reach the exit without relying
+on random power-ups or sacrificing lives. This is a layout check.
+It does not simulate moving enemies, Hades attack timing, or lava phases.
+
+`InvalidMapException.rule()` identifies a rejected rule. File loads add
+the file path to the error. Unreadable files retain their I/O cause.
+The loader returns a playable world only after validation and entity
+placement succeed.
+
+Loader tests use production `NormalEnemy` and `Hades` constructors and
+a dormant test tile until M-03 supplies `LavaTile`. M-05 supplies
+`GameConfig`, patrol paths, and the Patrol/Chase split. C-09 connects
+the loader to `app/GameFactory` and replaces the MVP-0 `StandInMap`.

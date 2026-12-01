@@ -115,9 +115,9 @@ class MapLoaderTest {
     @Test
     void supportsReinforcedBlocksAndCallerSuppliedTimerAndSpeed() {
         MapLoader configured = new MapLoader(MapFixtures.factory(6.5), 123.75);
-        GameWorld world = configured.parse("Small fixture", List.of("PRDX"));
-        assertEquals(4, world.width());
-        assertEquals(1, world.height());
+        GameWorld world = configured.parse("Reinforced fixture", MapFixtures.openLayout("PRDX"));
+        assertEquals(14, world.width());
+        assertEquals(10, world.height());
         assertEquals(6.5, world.player().speed());
         assertEquals(123.75, world.timeLeft());
         assertEquals(EntityKind.REINFORCED_BLOCK, world.entitiesAt(new Position(1, 0)).get(0).kind());
@@ -128,11 +128,12 @@ class MapLoaderTest {
     @Test
     void readsUtf8BomCrLfAndAFinalNewlineWithoutChangingCoordinates() throws IOException {
         Path file = temporary.resolve("level-one.txt");
-        Files.writeString(file, "\uFEFFP.X\r\n###\r\n", StandardCharsets.UTF_8);
+        Files.writeString(file, "\uFEFF" + String.join("\r\n", MapFixtures.openLayout("P.X")) + "\r\n",
+                StandardCharsets.UTF_8);
         GameWorld world = loader.load(file);
         assertEquals("level-one", world.mapName());
-        assertEquals(3, world.width());
-        assertEquals(2, world.height());
+        assertEquals(14, world.width());
+        assertEquals(10, world.height());
         assertEquals(new Position(0, 0), world.player().spawn());
         assertEquals(new Position(2, 0), world.entities(Exit.class).get(0).position());
     }
@@ -147,7 +148,7 @@ class MapLoaderTest {
 
     @Test
     void terrainDoesNotPreventRespawningOnTheNearestUnoccupiedFloor() {
-        GameWorld world = loader.parse("Respawn", List.of("PX.", "..."));
+        GameWorld world = loader.parse("Respawn", MapFixtures.openLayout("PX."));
         Player player = world.player();
         world.add(new DestructibleBlock(player.spawn()));
         player.takeDamage(new Damage(1, Damage.newActivationId(), DamageSource.ENEMY_CONTACT));
@@ -162,7 +163,7 @@ class MapLoaderTest {
     @Test
     void repeatedLoadsCreateFreshWorldsAndResetInitialState() throws IOException {
         Path file = temporary.resolve("restart.txt");
-        Files.writeString(file, "PDEBHX\n", StandardCharsets.UTF_8);
+        Files.write(file, MapFixtures.openLayout("PDEBHX"), StandardCharsets.UTF_8);
         GameWorld first = loader.load(file, new Random(7));
         Set<Long> oldIds = first.entities().stream().map(Entity::id).collect(Collectors.toSet());
         first.player().moveTo(new Position(1, 0));
@@ -178,7 +179,7 @@ class MapLoaderTest {
         assertNotSame(first.map().tileAt(new Position(0, 0)), second.map().tileAt(new Position(0, 0)));
         assertNotSame(first.bus(), second.bus());
         assertEquals(new Position(0, 0), second.player().position());
-        assertEquals(6, second.entities().size());
+        assertEquals(oldIds.size(), second.entities().size());
         assertTrue(second.entities().stream().noneMatch(entity -> oldIds.contains(entity.id())));
         assertEquals(3, second.player().lives());
         assertEquals(0, second.player().activeBombs());
@@ -261,7 +262,7 @@ class MapLoaderTest {
                 Hades::new,
                 MapFixtures.TestLava::new);
         InvalidMapException error = assertThrows(InvalidMapException.class,
-                () -> new MapLoader(failing, 300).parse("Broken patrol", List.of("PE")));
+                () -> new MapLoader(failing, 300).parse("Broken patrol", MapFixtures.openLayout("PE")));
         assertTrue(error.getMessage().contains("Broken patrol"));
         assertTrue(error.getMessage().contains("row 1, column 2"));
         assertTrue(error.getMessage().contains(cause.getMessage()));
@@ -275,21 +276,21 @@ class MapLoaderTest {
                 Hades::new,
                 MapFixtures.TestLava::new);
         InvalidMapException error = assertThrows(InvalidMapException.class,
-                () -> new MapLoader(reusing, 300).parse("Duplicate entity", List.of("PEE")));
+                () -> new MapLoader(reusing, 300).parse("Duplicate entity", MapFixtures.openLayout("PEE")));
         assertTrue(error.getMessage().contains("row 1, column 3"));
         assertTrue(error.getMessage().contains("fresh entity"));
     }
 
     @Test
     void usesACopyOfTheValidatedRowsDuringConstruction() {
-        List<String> rows = new ArrayList<>(List.of("PEBHX"));
+        List<String> rows = MapFixtures.openLayout("PEBHX");
         EntityFactory changing = new EntityFactory(4, position -> {
             rows.set(0, "?");
             return MapFixtures.enemy(position);
         }, Hades::new, MapFixtures.TestLava::new);
         GameWorld world = new MapLoader(changing, 300).parse("Snapshot", rows);
-        assertEquals(5, world.width());
-        assertEquals(5, world.entities().size());
+        assertEquals(14, world.width());
+        assertEquals(9, world.entities().size());
         assertEquals(EntityKind.EXIT_LOCKED, world.entitiesAt(new Position(4, 0)).get(0).kind());
     }
 

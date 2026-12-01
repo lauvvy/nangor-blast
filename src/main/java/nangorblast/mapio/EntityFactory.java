@@ -2,12 +2,15 @@ package nangorblast.mapio;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import nangorblast.core.EntityKind;
 import nangorblast.core.InvalidMapException;
+import nangorblast.core.MapRule;
 import nangorblast.core.Position;
 import nangorblast.model.Entity;
 import nangorblast.model.Exit;
@@ -79,7 +82,7 @@ public final class EntityFactory {
         List<String> copy;
         try {
             copy = MapValidator.copyRows(rows);
-            new MapValidator().validate(copy);
+            MapValidator.checkStructure(copy);
         } catch (InvalidMapException ex) {
             throw new InvalidMapException("Map '" + world.mapName() + "': " + ex.getMessage(), ex);
         }
@@ -96,6 +99,8 @@ public final class EntityFactory {
         }
         List<Entity> occupants = new ArrayList<>();
         List<Tile> terrain = new ArrayList<>();
+        Map<Position, Entity> spawns = new LinkedHashMap<>();
+        spawns.put(spawn, world.player());
         Set<Long> ids = new HashSet<>();
         ids.add(world.player().id());
         for (int row = 0; row < world.height(); row++) {
@@ -114,13 +119,22 @@ public final class EntityFactory {
                     throw new InvalidMapException(context + ": " + ex.getMessage(), ex);
                 }
                 if (!ids.add(entity.id())) {
-                    throw new InvalidMapException(context + ": factory reused an entity; return a fresh entity per tile");
+                    throw new InvalidMapException(MapRule.SPAWN_OVERLAP,
+                            context + ": factory reused an entity; return a fresh entity per tile");
                 }
                 terrain.add(entity instanceof Tile tile ? tile : new FloorTile(position));
                 if (!(entity instanceof FloorTile)) {
                     occupants.add(entity);
                 }
+                if (symbol == 'E' || symbol == 'B' || symbol == 'X') {
+                    spawns.put(position, entity);
+                }
             }
+        }
+        try {
+            MapValidator.checkSpawns(copy, terrain, spawns);
+        } catch (InvalidMapException ex) {
+            throw new InvalidMapException("Map '" + world.mapName() + "': " + ex.getMessage(), ex);
         }
         terrain.forEach(world.map()::setTile);
         occupants.forEach(world::add);
