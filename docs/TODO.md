@@ -2,7 +2,7 @@
 
 Local tracker for Laura, Marshall, and Ilham. IDs, owners, and due dates come from the Implementation Plan in [`ARCHITECTURE.md`](ARCHITECTURE.md), where each task's completion criteria are written.
 
-**Last updated** 19 November 2026 (assignment changes only)
+**Last updated** 1 December 2026
 
 ## Additional responsibilities
 
@@ -95,8 +95,8 @@ S-08 (activity log PDF) is assigned to Laura. M-06 stays intact as the existing 
 
 | ID | Task | Owner | Branch | Spec | Status | Due | Next step or verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M-01 | Map format, loader, entity factory | Laura | `feat/M-01-map-loader` | F00.2, F07.1, F07.2 | Pending | 15 Nov | Until C-01 lands, draw the class diagram for the map packages. |
-| M-02 | Map validator | Laura | `feat/M-02-map-validator` | F00.3 | Pending | 19 Nov | Starts after M-01. |
+| M-01 | Map format, loader, entity factory | Laura | `feat/M-01-map-loader` | F00.2, F07.1, F07.2 | In progress | 15 Nov | 1 Dec: The initial loader and entity factory are on `main` (`b758cd4`). The Map class diagram alignment was pushed to `feat/M-01-map-loader` (`4113ae2`). Clean build on JDK 21 passed 240 tests, including 65 mapio and terrain tests. The alignment is awaiting review and merge. |
+| M-02 | Map validator | Laura | `feat/M-02-map-validator` | F00.3 | In progress | 19 Nov | 1 Dec: The 14 × 10 layout, entity counts, spawn placement, and route validation were pushed to `feat/M-02-map-validator` (`474bee1`). Invalid maps report the failed rule. Clean build on JDK 21 passed 258 tests, including 18 validator tests. Awaiting review and merge. |
 | M-03 | Tiles and Lava Tile cycle | Marshall | `feat/M-03-lava-cycle` | F07.3.3 | Pending | 21 Nov | Starts after C-01. ERUPTING duration awaits PRD open question 2. |
 | M-04 | Lava damage and warning tiles | Marshall | `feat/M-04-lava-damage` | F07.3.3, F01.2.2 | Pending | 23 Nov | Starts after M-03. |
 | M-05 | Configuration files | Laura | `feat/M-05-config` | F05.2, F06.3 | Pending | 24 Nov | Starts after M-01. |
