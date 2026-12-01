@@ -22,7 +22,7 @@ The status column follows [`TODO.md`](docs/TODO.md). Last checked on 1 December 
 | F05 | Patrol and Chase enemies, boss Hades | Done in code and tests; not yet placed on the real map |
 | F06 | Five power-ups | Done |
 | F07 | Red Mountain map with Lava Tiles | In progress |
-| F08 | Score | Not started |
+| F08 | Score | Done |
 | F09 | Menu, game states, pause, game over | Done |
 | B01 | GUI (bonus) | Not started |
 | B02 | Bomb Kick (bonus) | Not started |

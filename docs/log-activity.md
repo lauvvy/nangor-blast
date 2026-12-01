@@ -46,6 +46,7 @@ Aturan pengisian:
 | 20 Nov 2026 | B-04 Pumped Bomb dan pemilihan jenis bomb (`feat/B-04-pumped-bomb`) | Perilaku Pumped Bomb dan pemilihan jenis bomb sudah masuk lewat revisi bomb spesifikasi 1.2. Menambahkan `PumpedBombTest` (7 test) lewat `PlayerSystem`, `BombSystem`, dan `ExplosionSystem` asli: fuse 4,5 detik, jangkauan `blastRange + 2` maksimal 7, Reinforced Block hancur, damage 2, pemilihan hanya berlaku untuk bomb berikutnya, dan diabaikan saat pause. 179 test core/model/engine/mapio/input lulus di Ubuntu dengan JDK 21. `CliInputTest` hang dan 3 test `CliRendererTest` gagal di Linux (bukan dari branch ini). |
 | 1 Des 2026 | B-04 ditandai Done | Ditandai Done tanpa review Ilham karena mendekati deadline. Semua kriteria selesai sudah dicakup `PumpedBombTest`, dan 240 test lulus di Windows dengan JDK 21. |
 | 1 Des 2026 | B-07 Power-Up (`feat/B-07-powerups`) | `PowerUp`, `PowerUpType`, dan `PowerUpSystem` selesai. Destructible Block yang hancur punya peluang 30% menjatuhkan satu dari lima jenis Power-Up. Block terakhir pasti menjatuhkan Remote Detonator kalau belum pernah ada. Hanya player yang bisa mengambil, dan efek tetap ada setelah kehilangan nyawa. `PowerUpSystemTest` 11 test, total 240 test lulus. |
+| 1 Des 2026 | B-08 Score (`feat/B-08-score`) | `ScoreSystem` mendengarkan `EnemyDefeated` dan `GameEnded`. Normal Enemy 100, Hades 500, dan saat WIN saja ada bonus 100 per nyawa dan 10 per detik sisa. `ScoreSystemTest` 5 test, total 245 test lulus. |
 
 ## Muhammad Ilham Malik Amrullah / 18225022
 
