@@ -80,6 +80,34 @@ class GameFlowTest {
     }
 
     @Test
+    void howToPlayListsTheGoalAndEveryControl() {
+        inMenu();
+        press(Action.CHOICE_2);
+        String text = String.join("\n", flow.panel().lines());
+
+        assertTrue(text.contains("Beat 5 enemies and Hades"), "the goal is missing: " + text);
+        List<Action> controls = List.of(Action.MOVE_UP, Action.MOVE_DOWN, Action.MOVE_LEFT, Action.MOVE_RIGHT,
+                Action.PLACE_BOMB, Action.SELECT_NORMAL, Action.SELECT_PUMPED, Action.SELECT_REMOTE, 
+                Action.DETONATE, Action.PAUSE, Action.CONFIRM, Action.BACK,
+                Action.CHOICE_1, Action.CHOICE_2, Action.CHOICE_3);
+        for (Action control : controls) {
+            assertTrue(text.contains(control.name()), control + " is missing: " + text);
+        }
+    }
+
+    @Test
+    void howToPlayReadsKeysFromTheBindingsNotFromLiterals() {
+        GameFlow custom = new GameFlow(action -> "<" + action.name() + ">", outcomes::add);
+        world.setState(GameState.MENU);
+        custom.afterTick(world, DT);
+        custom.handle(world, new Command(0, Action.CHOICE_2));
+
+        String text = String.join("\n", custom.panel().lines());
+        assertTrue(text.contains("<PLACE_BOMB>"), text);
+        assertTrue(text.contains("<CONFIRM>"), text);
+    }
+
+    @Test
     void invalidInputShowsAnErrorAndTheMenuStaysOpen() {
         inMenu();
         press(Action.PLACE_BOMB);
