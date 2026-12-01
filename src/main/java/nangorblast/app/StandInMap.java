@@ -11,12 +11,13 @@ import nangorblast.model.Exit;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Hostile;
 import nangorblast.model.Player;
+import nangorblast.model.map.LavaTile;
 
 /**
  * MVP-0 only: builds the Red Mountain world from the F07.3.3 layout with stand-in entities,
  * so the game runs before the real classes exist. Blocks are walls that do nothing. Enemies
  * and the boss stand still, block, and are {@link Hostile}, so stepping into one costs a life
- * and the exit stays locked. Lava Tiles are walkable and never erupt.
+ * and the exit stays locked. Lava Tiles are the real {@link LavaTile}.
  *
  * <p>shortcut: layout hard-coded and stand-ins instead of real entities. C-09 deletes this
  * class and loads {@code config/maps/red-mountain.txt} through Areli's {@code MapLoader}.
@@ -69,7 +70,11 @@ final class StandInMap {
                     case 'D' -> world.add(new StandIn(at, EntityKind.DESTRUCTIBLE_BLOCK, true));
                     case 'E' -> world.add(new HostileStandIn(at, EntityKind.NORMAL_ENEMY));
                     case 'B' -> world.add(new HostileStandIn(at, EntityKind.BOSS));
-                    case 'H' -> world.add(new StandIn(at, EntityKind.LAVA_DORMANT, false));
+                    case 'H' -> {
+                        LavaTile lava = new LavaTile(at); // real lava (M-03): terrain and entity
+                        world.map().setTile(lava);
+                        world.add(lava);
+                    }
                     case 'X' -> world.add(new Exit(at));
                     case '.', 'P' -> { }
                     default -> throw new InvalidMapException("Unknown character '"
