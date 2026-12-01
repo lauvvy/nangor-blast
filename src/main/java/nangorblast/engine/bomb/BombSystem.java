@@ -32,11 +32,12 @@ public final class BombSystem implements CommandHandler, GameSystem {
 
     @Override
     public void handle(GameWorld world, Command command) {
-        Player player = world.player();
-        if (world.state() != GameState.PLAYING || command.playerIndex() != player.playerIndex()
-                || !player.isAlive()) {
+        Optional<Player> found = world.player(command.playerIndex());
+        if (world.state() != GameState.PLAYING || found.isEmpty() || !found.get().isAlive()
+                || !found.get().isActive()) {
             return;
         }
+        Player player = found.get();
         if (command.action() == Action.PLACE_BOMB) {
             place(world, player);
         } else if (command.action() == Action.KICK) {

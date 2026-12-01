@@ -214,8 +214,8 @@ public final class GameFlow implements CommandHandler {
                 row("Bomb", key.apply(Action.PLACE_BOMB) + "  Kick " + key.apply(Action.KICK)),
                 row("Bomb type", key.apply(Action.SELECT_NORMAL) + " " + key.apply(Action.SELECT_PUMPED) + " "
                         + key.apply(Action.SELECT_REMOTE) + "  Normal Pumped Remote"),
-                row("Detonate", key.apply(Action.DETONATE) + "  Remote Bomb"),
-                row("Pause", key.apply(Action.PAUSE)),
+                row("Detonate", key.apply(Action.DETONATE) + "  Pause " + key.apply(Action.PAUSE)),
+                "2P: tap keys, do not hold two at once.",
                 row("Menu", key.apply(Action.MOVE_UP) + " " + key.apply(Action.MOVE_DOWN) + " "
                         + key.apply(Action.CONFIRM) + " " + key.apply(Action.BACK) + "  Move Choose Back"),
                 row("Choose", key.apply(Action.CHOICE_1) + " " + key.apply(Action.CHOICE_2) + " "

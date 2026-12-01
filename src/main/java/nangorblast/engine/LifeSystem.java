@@ -2,7 +2,9 @@ package nangorblast.engine;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import nangorblast.core.Direction;
@@ -15,7 +17,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Lives, invulnerability, and respawn (F01.2.2, F01.2.4). Runs after every damage source
- * in the tick, so a hit from any system is handled the same way:
+ * in the tick, so a hit from any system is handled the same way, for each player:
  *
  * <ul>
  *   <li>a lost life publishes {@link PlayerDamaged} once;
@@ -24,23 +26,34 @@ import org.slf4j.LoggerFactory;
  *   <li>otherwise invulnerability counts down by {@code dt}.
  * </ul>
  *
- * LOSE at 0 lives is {@link WinLoseSystem}'s job.
+ * In a two-player game (B04) a player out of lives leaves the map while the other plays on.
+ * LOSE is {@link WinLoseSystem}'s job.
  */
 public final class LifeSystem implements GameSystem {
 
     private static final Logger LOG = LoggerFactory.getLogger(LifeSystem.class);
 
-    private int lastLives = Player.START_LIVES;
+    private final Map<Integer, Integer> lastLives = new HashMap<>();
 
     @Override
     public void update(GameWorld world, double dt) {
-        Player player = world.player();
-        if (player.lives() < lastLives) {
+        boolean coop = world.players().size() > 1;
+        for (Player player : world.players()) {
+            update(world, player, coop, dt);
+        }
+    }
+
+    private void update(GameWorld world, Player player, boolean coop, double dt) {
+        int last = lastLives.getOrDefault(player.playerIndex(), Player.START_LIVES);
+        if (player.lives() < last) {
             world.bus().publish(new PlayerDamaged(player.playerIndex(), player.lives()));
         }
-        lastLives = player.lives();
+        lastLives.put(player.playerIndex(), player.lives());
 
-        if (player.isRespawnPending()) {
+        if (coop && !player.isAlive() && player.isActive()) {
+            player.deactivate();
+            LOG.info("Player {} is out of lives and leaves the map", player.playerIndex());
+        } else if (player.isRespawnPending()) {
             Position tile = respawnTile(world, player).orElse(player.position());
             player.respawnAt(tile);
             LOG.info("Player {} respawned at {} with {} lives", player.playerIndex(), tile, player.lives());
@@ -56,19 +69,23 @@ public final class LifeSystem implements GameSystem {
      * a bomb, a power-up, or the exit.
      */
     static Optional<Position> respawnTile(GameWorld world, Player player) {
-        Position spawn = player.spawn();
+        return freeTileNear(world, player, player.spawn());
+    }
+
+    /** The free tile closest to {@code start} by walking distance for {@code mover}. */
+    public static Optional<Position> freeTileNear(GameWorld world, Player mover, Position start) {
         Deque<Position> queue = new ArrayDeque<>();
         Set<Position> seen = new HashSet<>();
-        queue.add(spawn);
-        seen.add(spawn);
+        queue.add(start);
+        seen.add(start);
         while (!queue.isEmpty()) {
             Position tile = queue.poll();
-            if (isFree(world, player, tile)) {
+            if (isFree(world, mover, tile)) {
                 return Optional.of(tile);
             }
             for (Direction direction : Direction.values()) {
                 Position next = tile.translate(direction);
-                if (seen.add(next) && !world.isBlockedFor(player, next)) {
+                if (seen.add(next) && !world.isBlockedFor(mover, next)) {
                     queue.add(next);
                 }
             }

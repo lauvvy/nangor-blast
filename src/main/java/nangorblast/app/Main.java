@@ -33,15 +33,39 @@ public final class Main {
     private Main() {
     }
 
+    /** {@code --players 2} starts the two-player co-op game (B04). */
     public static void main(String[] args) {
-        int status = run();
+        int players;
+        try {
+            players = players(args);
+        } catch (IllegalArgumentException e) {
+            fail(e.getMessage());
+            System.exit(2);
+            return;
+        }
+        int status = run(players);
         if (status != 0) {
             System.exit(status);
         }
     }
 
+    /** The player count from the arguments: 1 by default, or {@code --players 1|2}. */
+    static int players(String... args) {
+        if (args.length == 0) {
+            return 1;
+        }
+        if (args.length == 2 && args[0].equals("--players") && (args[1].equals("1") || args[1].equals("2"))) {
+            return Integer.parseInt(args[1]);
+        }
+        throw new IllegalArgumentException("Usage: nangor-blast [--players 1|2]");
+    }
+
     /** Runs the game in the system terminal. Returns the process exit status. */
     static int run() {
+        return run(1);
+    }
+
+    static int run(int players) {
         LOG.info("Nangor Blast starting");
         int status = 0;
         try {
@@ -53,7 +77,7 @@ public final class Main {
                             + "). Run the game in Windows Terminal, PowerShell, or a Unix terminal.");
                     return 1;
                 }
-                play(terminal, bindings);
+                play(terminal, bindings, players);
             }
         } catch (GameException e) {
             fail(e.getMessage()); // raised before play starts or after the terminal is restored
@@ -74,6 +98,10 @@ public final class Main {
      * Package-private for tests.
      */
     static void play(Terminal terminal, KeyBindings bindings) throws InterruptedException {
+        play(terminal, bindings, 1);
+    }
+
+    static void play(Terminal terminal, KeyBindings bindings, int players) throws InterruptedException {
         BlockingQueue<Outcome> outcomes = new LinkedBlockingQueue<>();
         terminal.handle(Terminal.Signal.INT, signal -> outcomes.offer(Outcome.QUIT));
         Attributes saved = terminal.enterRawMode();
@@ -83,7 +111,7 @@ public final class Main {
         try {
             Outcome next = Outcome.MENU;
             while (next != Outcome.QUIT) {
-                GameWorld world = GameFactory.newWorld();
+                GameWorld world = GameFactory.newWorld(players);
                 if (next == Outcome.RESTART) {
                     world.setState(GameState.PLAYING);
                 }

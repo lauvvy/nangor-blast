@@ -1,5 +1,7 @@
 package nangorblast.engine;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import nangorblast.core.BombType;
 import nangorblast.core.Direction;
@@ -33,17 +35,28 @@ public final class PlayerSystem implements CommandHandler, GameSystem {
     public static final double BUFFER_SECONDS = 0.15;
     private static final double EPSILON = 1e-9; // absorbs rounding in repeated dt sums
 
+    /** Step timing of one player. Each player moves on its own (B04). */
+    private static final class Stepper {
+        double cooldown;
+        Direction buffered;
+        double bufferLeft;
+    }
+
     // Game-loop thread only.
-    private double cooldown;
-    private Direction buffered;
-    private double bufferLeft;
+    private final Map<Integer, Stepper> steppers = new HashMap<>();
+
+    private Stepper stepper(Player player) {
+        return steppers.computeIfAbsent(player.playerIndex(), i -> new Stepper());
+    }
 
     @Override
     public void handle(GameWorld world, Command command) {
-        Player player = world.player();
-        if (command.playerIndex() != player.playerIndex() || !player.isAlive()) {
+        Optional<Player> found = world.player(command.playerIndex());
+        if (found.isEmpty() || !found.get().isAlive() || !found.get().isActive()) {
             return;
         }
+        Player player = found.get();
+        Stepper s = stepper(player);
 
         switch (command.action()) {
             case SELECT_NORMAL -> {
@@ -77,38 +90,46 @@ public final class PlayerSystem implements CommandHandler, GameSystem {
         if (direction.isEmpty() || world.state() != GameState.PLAYING) {
             return;
         }
-        if (cooldown <= EPSILON) {
-            step(world, player, direction.get());
+        if (s.cooldown <= EPSILON) {
+            step(world, player, s, direction.get());
         } else {
-            buffered = direction.get();
-            bufferLeft = BUFFER_SECONDS;
+            s.buffered = direction.get();
+            s.bufferLeft = BUFFER_SECONDS;
         }
     }
 
     @Override
     public void update(GameWorld world, double dt) {
-        // Keeping at most one tick of credit lets speeds that are not a whole number of
-        // ticks average out exactly, without an idle player banking extra steps.
-        cooldown = Math.max(cooldown - dt, -dt);
-        if (buffered == null) {
-            return;
-        }
-        bufferLeft -= dt;
-        if (cooldown <= EPSILON && bufferLeft >= -EPSILON) {
-            Direction direction = buffered;
-            buffered = null;
-            step(world, world.player(), direction);
-        } else if (bufferLeft < -EPSILON) {
-            buffered = null;
+        for (Player player : world.players()) {
+            update(world, player, stepper(player), dt);
         }
     }
 
-    private void step(GameWorld world, Player player, Direction direction) {
+    private void update(GameWorld world, Player player, Stepper s, double dt) {
+        // Keeping at most one tick of credit lets speeds that are not a whole number of
+        // ticks average out exactly, without an idle player banking extra steps.
+        s.cooldown = Math.max(s.cooldown - dt, -dt);
+        if (s.buffered == null) {
+            return;
+        }
+        s.bufferLeft -= dt;
+        if (s.cooldown <= EPSILON && s.bufferLeft >= -EPSILON) {
+            Direction direction = s.buffered;
+            s.buffered = null;
+            if (player.isAlive() && player.isActive()) {
+                step(world, player, s, direction);
+            }
+        } else if (s.bufferLeft < -EPSILON) {
+            s.buffered = null;
+        }
+    }
+
+    private void step(GameWorld world, Player player, Stepper s, Direction direction) {
         player.face(direction);
         Position target = player.position().translate(direction);
         if (!world.isBlockedFor(player, target)) {
             player.moveTo(target);
-            cooldown += 1.0 / player.speed();
+            s.cooldown += 1.0 / player.speed();
             return;
         }
         // Blocked: no step, so no cooldown. Stepping into an enemy is contact.

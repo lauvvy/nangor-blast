@@ -50,6 +50,7 @@ Aturan pengisian:
 | 1 Des 2026 | B-05 Remote Bomb (`feat/B-05-remote-bomb`) | Perilaku sudah ada dari revisi bomb spesifikasi 1.2. Menambahkan `RemoteBombTest` (4 test): Remote ditolak sebelum Remote Detonator, tidak punya fuse, detonate meledakkan semua Remote Bomb milik player tanpa memicu Normal Bomb, dan detonate tanpa Remote Bomb aktif tidak berbuat apa-apa. Total 249 test lulus. |
 | 1 Des 2026 | B-06 Chain reaction terbatas (`feat/B-06-chain-reaction`) | Menambahkan `ChainReactionTest` (2 test): semua tile yang bisa dilewati diisi bomb, satu dipicu, dan satu kali update menghabiskan semua bomb dengan tepat satu ledakan per bomb, di map 7 × 5 dan 21 × 21. Total 251 test lulus. |
 | 1 Des 2026 | X-02 Bomb Kick (`feat/X-02-bomb-kick`) | Aksi baru `KICK` (tombol K) menendang bomb di depan player sesuai arah hadap. Bomb meluncur 8 tile per detik sampai menabrak block, batas map, bomb lain, player, atau enemy, dan fuse tetap berjalan. `BombKickTest` 7 test, total 258 test lulus. |
+| 1 Des 2026 | X-04 Local Multiplayer (`feat/X-04-local-multiplayer`) | Mode dua pemain co-op lewat `make run-2p`. Player 2 muncul di samping player 1 dengan tombol sendiri (TFGH, Y, U, O, 7 8 9). Nyawa, bomb, dan power-up per pemain; skor dan timer bersama; LOSE saat kedua pemain habis nyawa; WIN saat salah satu pemain sampai exit. `LocalMultiplayerTest` 14 test mencakup delapan aturan B04, total 272 test lulus. Uji tekan bersamaan di GUI belum bisa karena GUI belum ada. |
 
 ## Muhammad Ilham Malik Amrullah / 18225022
 

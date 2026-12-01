@@ -54,7 +54,7 @@ public final class Player extends Entity implements Damageable {
 
     @Override
     public EntityKind kind() {
-        return EntityKind.PLAYER;
+        return playerIndex == 0 ? EntityKind.PLAYER : EntityKind.PLAYER_TWO;
     }
 
     /** Enemies cannot walk into the player; trying to counts as contact. */
