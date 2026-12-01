@@ -286,6 +286,32 @@ As built in `B-02`:
 - A `Damageable` in the flames gets `takeDamage` with `DamageSource.EXPLOSION` and the bomb's `damage()` (1, or 2 for a Pumped Bomb). It is marked hurt only when `takeDamage` returns true, so an invulnerable player or a boss that is not vulnerable is tried again each tick while the flames last. A bomb in the flames is triggered and explodes in the same tick. The system resolves chains until no due bombs remain; deactivating each bomb before creating flames bounds the chain by the active bomb count. Power-ups are not `Damageable` and are left alone.
 - **For Ilham:** `NormalEnemy` and `Boss` only need `Damageable.takeDamage`; return true when the hit counts and false while the boss is not vulnerable.
 
+As built in `B-07`:
+
+- `model/powerup/PowerUpType` holds the five types of F06.2, each with its `EntityKind` and its effect, which calls the capped mutator on `Player`. `model/powerup/PowerUp` is a walkable, non-`Damageable` entity; `applyTo(Player)` gives the effect once and deactivates it.
+- `ExplosionSystem` calls `PowerUpSystem.dropFrom(world, tile)` for each Destructible Block it destroys. It rolls `world.random()`: below 0.30 it drops one type chosen uniformly. If the destroyed block was the last Destructible Block, the player has not unlocked the Remote Detonator, and none lies on the map, it drops a Remote Detonator regardless of the roll, so one is always obtainable.
+- `engine/bomb/PowerUpSystem` runs at step 5 while PLAYING. A living player not waiting to respawn collects every power-up on its tile and a `HudMessage` with the power-up's name is published. Enemies never collect. Effects live on `Player` and survive a lost life; restart builds a new `Player`.
+- **For Areli:** `EntityFactory` can build `+ f s r h` with `new PowerUp(position, PowerUpType.X)`.
+
+As built in `B-08`:
+
+- `engine/bomb/ScoreSystem.attachTo(world)` subscribes two listeners to the world's `EventBus`; it is not a `GameSystem`. `EnemyDefeated` adds its `scoreValue` (`NormalEnemy.SCORE_VALUE` 100, `Boss.SCORE_VALUE` 500). `GameEnded` with WIN adds 100 per life and 10 per second left; LOSE adds nothing. The bonus is added while `WinLoseSystem` publishes, so the snapshot of that tick already shows the final score.
+- `GameFactory.newLoop` attaches it once per world, so restart starts again from 0.
+
+As built in `X-02`:
+
+- `Action.KICK` (bound to `K`) is handled by `BombSystem`: while PLAYING, the resting bomb on the tile in front of the player is kicked in the direction the player faces. Walking into a bomb still only turns the player, so the F01.2.5 movement rule is unchanged.
+- `Bomb` keeps a slide direction and a fraction of a tile. Each tick `BombSystem.update` ticks the fuse, then moves a sliding bomb `KICK_SPEED` (8) tiles per second. It stops before the map edge, a block, another bomb, a player, or any `Hostile`, and slides over power-ups, lava, and the exit. A bomb sliding into flames is triggered by `ExplosionSystem` as usual.
+
+As built in `X-04`:
+
+- `GameWorld.players()` lists every player, first player first; `player()` is still the first and `player(index)` finds one by `playerIndex`. `addPlayer` adds player two, and `closestLivingPlayer(from)` gives enemies a target. `GameFactory.newWorld(2)` places player two on the free tile nearest player one's spawn (`LifeSystem.freeTileNear`). `Main --players 2` and `make run-2p` start it.
+- `PlayerSystem` keeps the step cooldown and buffered move per player. `BombSystem` and `PlayerSystem` route each command by `Command.playerIndex()`; `PowerUpSystem` and `LifeSystem` loop over every player. Menus and pause stay with player one's keys.
+- `LifeSystem` deactivates a player out of lives when there are two players, so it leaves the map and takes no commands. `WinLoseSystem` gives LOSE when no player is alive or the timer ends, and WIN when any living player stands on the open exit. `GameEnded.livesLeft` is the sum of both players' lives, so the shared score counts both.
+- `ChaseBehavior`, `BossSystem` (facing), and `BeamAttack` aim at `closestLivingPlayer`; with one player this is the same player as before.
+- `EntityKind.PLAYER_TWO` is drawn as an amber `P`. `WorldSnapshot.Hud.secondLives` is -1 in a one-player game; the CLI HUD shows `Lives 3/2` in a two-player game.
+- A terminal reports key presses only (S-02), so in the CLI both players tap keys. How to Play says so.
+
 Order of work inside one tick:
 
 1. Drain the command queue and pass each command to every `CommandHandler`. Handlers run in every state, so the pause command works while paused. `PlayerSystem` is a handler and a system, and it ignores moves unless the state is `PLAYING`.

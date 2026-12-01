@@ -10,6 +10,7 @@ public enum EntityKind {
     DESTRUCTIBLE_BLOCK,
     REINFORCED_BLOCK,
     PLAYER,
+    PLAYER_TWO,
     NORMAL_ENEMY,
     BOSS,
     EXIT_LOCKED,

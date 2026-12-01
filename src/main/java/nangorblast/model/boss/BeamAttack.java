@@ -19,7 +19,7 @@ public final class BeamAttack implements AttackPattern {
 
     @Override
     public Set<Position> tiles(Boss boss, GameWorld world, BossPhase phase) {
-        Position player = world.player().position();
+        Position player = world.closestLivingPlayer(boss.position()).position();
         boolean horizontal = boss.facing() == Direction.LEFT || boss.facing() == Direction.RIGHT;
         Direction one = horizontal ? Direction.LEFT : Direction.UP;
         Direction two = horizontal ? Direction.RIGHT : Direction.DOWN;

@@ -17,8 +17,13 @@ import nangorblast.engine.TimerSystem;
 import nangorblast.engine.WinLoseSystem;
 import nangorblast.engine.bomb.BombSystem;
 import nangorblast.engine.bomb.ExplosionSystem;
+import nangorblast.engine.bomb.PowerUpSystem;
+import nangorblast.engine.bomb.ScoreSystem;
+import nangorblast.core.InvalidMapException;
+import nangorblast.core.Position;
 import nangorblast.input.Command;
 import nangorblast.model.GameWorld;
+import nangorblast.model.Player;
 
 
 /** The composition root. Each member registers a system with one line in {@link #systems}. */
@@ -31,7 +36,27 @@ public final class GameFactory {
 
     /** A new Red Mountain world in the MENU state. */
     public static GameWorld newWorld() {
-        return StandInMap.redMountain(new Random());
+        return newWorld(1);
+    }
+
+    /** A new world for one or two players (B04). The second player starts beside the first. */
+    public static GameWorld newWorld(int players) {
+        GameWorld world = StandInMap.redMountain(new Random());
+        if (players == 2) {
+            addSecondPlayer(world);
+        } else if (players != 1) {
+            throw new IllegalArgumentException("Nangor Blast is for 1 or 2 players, got " + players);
+        }
+        return world;
+    }
+
+    /** Adds player two on the free tile closest to player one's spawn point. */
+    public static void addSecondPlayer(GameWorld world) {
+        Player first = world.player();
+        Player probe = new Player(first.spawn(), 1, first.baseSpeed());
+        Position spawn = LifeSystem.freeTileNear(world, probe, first.spawn())
+                .orElseThrow(() -> new InvalidMapException("No free tile for player two near " + first.spawn()));
+        world.addPlayer(new Player(spawn, 1, first.baseSpeed()));
     }
 
     /**
@@ -40,6 +65,7 @@ public final class GameFactory {
      */
     public static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow) {
         PlayerSystem players = new PlayerSystem();
+        ScoreSystem.attachTo(world); // F08, event driven
         return new GameLoop(world, commands, handlers(players, flow), systems(players),
                 GameLoop.DEFAULT_TICKS_PER_SECOND, GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
                 w -> SnapshotBuilder.build(w).withPanel(flow.panel()));
@@ -59,7 +85,7 @@ public final class GameFactory {
                 new BombSystem(), // 3, then ExplosionSystem
                 new ExplosionSystem(),
                 // 4. HazardSystem
-                // 5. PowerUpSystem
+                new PowerUpSystem(), // 5
                 new LifeSystem(), // 5b, after every damage source
                 new TimerSystem(), // 6
                 new WinLoseSystem() // 7

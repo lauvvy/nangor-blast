@@ -2,6 +2,7 @@ package nangorblast.model.bomb;
 
 import java.util.Objects;
 import nangorblast.core.BombType;
+import nangorblast.core.Direction;
 import nangorblast.core.Position;
 import nangorblast.model.Entity;
 import nangorblast.model.Player;
@@ -17,6 +18,8 @@ public abstract class Bomb extends Entity {
     private final Player owner;
     private final int blastRange;
     private double fuseTime;
+    private Direction slideDirection;
+    private double slideCredit;
 
     protected Bomb(Position position, Player owner, int blastRange, double fuseTime) {
         super(position);
@@ -61,6 +64,34 @@ public abstract class Bomb extends Entity {
 
     public final boolean isDue() {
         return fuseTime <= EPSILON;
+    }
+
+    /** B02: the direction a kicked bomb slides in, or null while it rests. */
+    public final Direction slideDirection() {
+        return slideDirection;
+    }
+
+    public final boolean isSliding() {
+        return slideDirection != null;
+    }
+
+    /** B02: starts sliding; {@code BombSystem} moves it each tick until something stops it. */
+    public final void kick(Direction direction) {
+        slideDirection = Objects.requireNonNull(direction, "direction");
+        slideCredit = 0;
+    }
+
+    public final void stopSliding() {
+        slideDirection = null;
+        slideCredit = 0;
+    }
+
+    /** Adds {@code tiles} of travel and returns how many whole tiles may be moved now. */
+    public final int addSlide(double tiles) {
+        slideCredit += tiles;
+        int steps = (int) Math.floor(slideCredit + EPSILON);
+        slideCredit -= steps;
+        return steps;
     }
 
     /**

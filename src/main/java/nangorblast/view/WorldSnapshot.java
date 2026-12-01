@@ -48,7 +48,16 @@ public record WorldSnapshot(int width, int height, List<Sprite> sprites, Set<Pos
         }
     }
 
-    /** The HUD line, and the player's state that changes how the player is drawn. */
-    public record Hud(int lives, int score, int secondsLeft, BombType selectedBomb, boolean invulnerable) {
+    /**
+     * The HUD line, and the first player's state that changes how that player is drawn.
+     * {@code secondLives} is the second player's lives in a two-player game (B04), or -1.
+     */
+    public record Hud(int lives, int score, int secondsLeft, BombType selectedBomb, boolean invulnerable,
+                      int secondLives) {
+
+        /** A one-player HUD. */
+        public Hud(int lives, int score, int secondsLeft, BombType selectedBomb, boolean invulnerable) {
+            this(lives, score, secondsLeft, selectedBomb, invulnerable, -1);
+        }
     }
 }

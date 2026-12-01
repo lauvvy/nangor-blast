@@ -38,7 +38,7 @@ public final class BossSystem implements GameSystem {
         if (!boss.isTimerDone()) {
             return;
         }
-        boss.faceTowards(world.player().position());
+        boss.faceTowards(world.closestLivingPlayer(boss.position()).position());
         AttackPattern next = choose(world, boss);
         if (next == null) {
             return;

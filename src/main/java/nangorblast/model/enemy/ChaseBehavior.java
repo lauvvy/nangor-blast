@@ -40,7 +40,7 @@ public final class ChaseBehavior implements MovementBehavior {
             path.remove(0);
         }
 
-        Position player = world.player().position();
+        Position player = world.closestLivingPlayer(enemy.position()).position();
         int distance = enemy.position().manhattanDistance(player);
         switch (state) {
             case PATROL -> whilePatrol(enemy, world, player, distance);
