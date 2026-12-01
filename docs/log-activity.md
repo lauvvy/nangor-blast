@@ -7,7 +7,7 @@ Aturan pengisian:
 - Tambahkan satu baris di tabel milik sendiri setiap hari mengerjakan sesuatu.
 - **Kegiatan** menyebut ID task dari `TODO.md` bila ada. **Hasil** menyebut apa yang sudah jalan dan bug yang masih ada.
 - Jangan menyalin isi milik anggota lain.
-- Laura mengekspor dokumen ini menjadi satu PDF pada task `S-08`; setiap anggota tetap mengisi catatan kegiatannya sendiri.
+- Areli mengekspor dokumen ini menjadi satu PDF pada task `S-08`; keempat anggota tetap mengisi catatan kegiatannya sendiri.
 
 ## Laura Paula Gosal / 18225060
 
@@ -42,6 +42,7 @@ Aturan pengisian:
 | 15 Nov 2026 | S-02 terminal spike dan class diagram S-05 (`docs/marshall-spike-class-diagram`) | Spike jalan di terminal Claude desktop (`xterm-256color`): key terbaca tanpa Enter, tidak flicker, key release tidak dilaporkan, dua key ditahan hanya key terakhir yang berulang. Class diagram package bomb, explosion, block, power-up ditulis di `docs/diagram/class-diagram-marshall.md`. |
 | 15 Nov 2026 | B-02 Explosion (`feat/B-02-explosion`) | `Explosion` dan `ExplosionSystem` selesai: pusat dan empat lengan, durasi 0,5 detik, berhenti di block, damage sekali per target, bomb lain ikut terpicu. Kapasitas bomb sekarang kembali saat ledakan selesai. 12 test lulus. |
 | 15 Nov 2026 | Update progres dokumen (`docs/marshall-progress`) | B-02 ditandai Done setelah merge PR #15. F04 dicentang di `CLAUDE.md`. Catatan "As built" untuk B-01, B-03, dan B-02 ditambahkan di `ARCHITECTURE.md`. |
+| 20 Nov 2026 | B-04 Pumped Bomb dan pemilihan jenis bomb (`feat/B-04-pumped-bomb`) | Perilaku Pumped Bomb dan pemilihan jenis bomb sudah masuk lewat revisi bomb spesifikasi 1.2. Menambahkan `PumpedBombTest` (7 test) lewat `PlayerSystem`, `BombSystem`, dan `ExplosionSystem` asli: fuse 4,5 detik, jangkauan `blastRange + 2` maksimal 7, Reinforced Block hancur, damage 2, pemilihan hanya berlaku untuk bomb berikutnya, dan diabaikan saat pause. 179 test core/model/engine/mapio/input lulus di Ubuntu dengan JDK 21. `CliInputTest` hang dan 3 test `CliRendererTest` gagal di Linux (bukan dari branch ini). |
 
 ## Muhammad Ilham Malik Amrullah / 18225022
 
@@ -51,3 +52,17 @@ Aturan pengisian:
 | 15 November 2026 | E-01 Patrol Enemy | `EnemySytem`, `GameFactory` |
 | 17 November 2026 | `S-05` class diagram paket enemy dan boss | Membuat dua class diagram di draw.io. Paket enemy: `Enemy`, `NormalEnemy`, `MovementBehavior`, `PatrolBehavior`, `ChaseBehavior`, `EnemySystem`. Paket boss: `Boss`, `Hades`, `BossPhase`, `BossSystem`, `AttackPattern` dengan empat serangan. Kontrak dari C-01 yang dipakai ikut digambar. Nama serangan, field, dan method masih rancangan dan bisa berubah saat implementasi. |
 | 17 November 2026 | `S-05` class diagram paket map dan mapio | Ilham membuat `docs/diagram/Class Diagram Map.drawio` dengan dua halaman: Map package dan Mapio package. File diagram ditambahkan ke folder diagram tanpa mengubah isinya. |
+| 22 November 2026 | `E-02` Chase Enemy dan tes | Menambah `ChaseBehavior` dengan BFS, `ChaseState`, dan `ChaseBehaviorTest`. Tes hijau. Belum direview dan belum dicoba di terminal sungguhan. |
+| 22 November 2026 | `E-03` kontak musuh dan kekalahan musuh | Menambah `Damageable`, `health`, dan `takeDamage` ke `NormalEnemy`. `EnemySystem` melukai player saat musuh melangkah ke tilenya, menonaktifkan musuh yang kalah, dan mengirim `EnemyDefeated` sekali. 6 tes `EnemySystemTest` hijau. Belum direview dan belum dicoba di terminal sungguhan. |
+| 24 November 2026 | `E-04` Boss Framework | Menambah `Boss`, `AttackPattern`, `BossPhase`, dan `BossAttackState` dan sudah lolos `compileJava`. |
+| 25 November 2026 | `E-04` `BossSystem` dan tes `BossSystemTest` | Menambah `BossSystem` dan 5 tes `BossSystemTest`, semuanya hijau. Memperbaiki `Boss.java` yang lupa memeriksa kondisi rentan (tanda `!` pada `isVulnerable`) sehingga boss yang belum rentan tetap terluka. Memperbaiki tes yang salah, boss sudah berada di cooldown sejak dibuat. Belum direview dan belum dicoba di terminal sungguhan. |
+| 28 November 2026 | `E-05` Hades phase 1 | Menambahkan method di `Boss`, menambah `AttackTiles`, `HeavyPunch`, `SpinAttack`, `GroundSlam`, `BeamAttack`, `Hades`, dan `HadesAttackTes` untuk serangan fase 1. |
+| 28 November 2026 | `E-06` Hades phase 2 | Mengubah `tiles` di `HeavyPunch`, `SpinAttack`, `GroundSlam`, dan `BeamAttack` untuk disesuaikan dengan fase 2. Menambah 4 tes di `HadesAttackTes` untuk serangan hades fase 2. |
+| 28 November 2026 | `E-07` tes serangan boss berhenti di blok | Menambah tes `straightAttackStopsAtABlock` di `BossSystemTest`. |
+| 29 November 2026 | `E-07` tes blokir dan tile peringatan | Menambah tes serangan lurus berhenti di blok, serangan boss tidak merusak blok, dan tile peringatan ada tepat 1 detik di `BossSystemTest`. |
+
+## Areli Matthew Widodo / 18225102
+
+| Waktu | Kegiatan | Hasil |
+| --- | --- | --- |
+| | | |
