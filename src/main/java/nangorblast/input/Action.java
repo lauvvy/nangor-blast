@@ -18,6 +18,7 @@ public enum Action {
     SELECT_PUMPED,
     SELECT_REMOTE,
     DETONATE,
+    KICK,
     PAUSE,
     CONFIRM,
     BACK,

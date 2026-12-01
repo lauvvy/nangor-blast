@@ -211,7 +211,7 @@ public final class GameFlow implements CommandHandler {
                 "Beat 5 enemies and Hades, then reach X.",
                 row("Move", key.apply(Action.MOVE_UP) + " " + key.apply(Action.MOVE_LEFT) + " "
                         + key.apply(Action.MOVE_DOWN) + " " + key.apply(Action.MOVE_RIGHT)),
-                row("Bomb", key.apply(Action.PLACE_BOMB)),
+                row("Bomb", key.apply(Action.PLACE_BOMB) + "  Kick " + key.apply(Action.KICK)),
                 row("Bomb type", key.apply(Action.SELECT_NORMAL) + " " + key.apply(Action.SELECT_PUMPED) + " "
                         + key.apply(Action.SELECT_REMOTE) + "  Normal Pumped Remote"),
                 row("Detonate", key.apply(Action.DETONATE) + "  Remote Bomb"),

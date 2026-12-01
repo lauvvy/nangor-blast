@@ -49,6 +49,7 @@ Aturan pengisian:
 | 1 Des 2026 | B-08 Score (`feat/B-08-score`) | `ScoreSystem` mendengarkan `EnemyDefeated` dan `GameEnded`. Normal Enemy 100, Hades 500, dan saat WIN saja ada bonus 100 per nyawa dan 10 per detik sisa. `ScoreSystemTest` 5 test, total 245 test lulus. |
 | 1 Des 2026 | B-05 Remote Bomb (`feat/B-05-remote-bomb`) | Perilaku sudah ada dari revisi bomb spesifikasi 1.2. Menambahkan `RemoteBombTest` (4 test): Remote ditolak sebelum Remote Detonator, tidak punya fuse, detonate meledakkan semua Remote Bomb milik player tanpa memicu Normal Bomb, dan detonate tanpa Remote Bomb aktif tidak berbuat apa-apa. Total 249 test lulus. |
 | 1 Des 2026 | B-06 Chain reaction terbatas (`feat/B-06-chain-reaction`) | Menambahkan `ChainReactionTest` (2 test): semua tile yang bisa dilewati diisi bomb, satu dipicu, dan satu kali update menghabiskan semua bomb dengan tepat satu ledakan per bomb, di map 7 × 5 dan 21 × 21. Total 251 test lulus. |
+| 1 Des 2026 | X-02 Bomb Kick (`feat/X-02-bomb-kick`) | Aksi baru `KICK` (tombol K) menendang bomb di depan player sesuai arah hadap. Bomb meluncur 8 tile per detik sampai menabrak block, batas map, bomb lain, player, atau enemy, dan fuse tetap berjalan. `BombKickTest` 7 test, total 258 test lulus. |
 
 ## Muhammad Ilham Malik Amrullah / 18225022
 

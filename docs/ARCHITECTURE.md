@@ -298,6 +298,11 @@ As built in `B-08`:
 - `engine/bomb/ScoreSystem.attachTo(world)` subscribes two listeners to the world's `EventBus`; it is not a `GameSystem`. `EnemyDefeated` adds its `scoreValue` (`NormalEnemy.SCORE_VALUE` 100, `Boss.SCORE_VALUE` 500). `GameEnded` with WIN adds 100 per life and 10 per second left; LOSE adds nothing. The bonus is added while `WinLoseSystem` publishes, so the snapshot of that tick already shows the final score.
 - `GameFactory.newLoop` attaches it once per world, so restart starts again from 0.
 
+As built in `X-02`:
+
+- `Action.KICK` (bound to `K`) is handled by `BombSystem`: while PLAYING, the resting bomb on the tile in front of the player is kicked in the direction the player faces. Walking into a bomb still only turns the player, so the F01.2.5 movement rule is unchanged.
+- `Bomb` keeps a slide direction and a fraction of a tile. Each tick `BombSystem.update` ticks the fuse, then moves a sliding bomb `KICK_SPEED` (8) tiles per second. It stops before the map edge, a block, another bomb, a player, or any `Hostile`, and slides over power-ups, lava, and the exit. A bomb sliding into flames is triggered by `ExplosionSystem` as usual.
+
 Order of work inside one tick:
 
 1. Drain the command queue and pass each command to every `CommandHandler`. Handlers run in every state, so the pause command works while paused. `PlayerSystem` is a handler and a system, and it ignores moves unless the state is `PLAYING`.
