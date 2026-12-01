@@ -88,7 +88,7 @@ class GameFlowTest {
         assertTrue(text.contains("Beat 5 enemies and Hades"), "the goal is missing: " + text);
         List<Action> controls = List.of(Action.MOVE_UP, Action.MOVE_DOWN, Action.MOVE_LEFT, Action.MOVE_RIGHT,
                 Action.PLACE_BOMB, Action.SELECT_NORMAL, Action.SELECT_PUMPED, Action.SELECT_REMOTE, 
-                Action.DETONATE, Action.PAUSE, Action.CONFIRM, Action.BACK,
+                Action.DETONATE, Action.KICK, Action.PAUSE, Action.CONFIRM, Action.BACK,
                 Action.CHOICE_1, Action.CHOICE_2, Action.CHOICE_3);
         for (Action control : controls) {
             assertTrue(text.contains(control.name()), control + " is missing: " + text);
