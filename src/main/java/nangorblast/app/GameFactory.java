@@ -17,6 +17,7 @@ import nangorblast.engine.TimerSystem;
 import nangorblast.engine.WinLoseSystem;
 import nangorblast.engine.bomb.BombSystem;
 import nangorblast.engine.bomb.ExplosionSystem;
+import nangorblast.engine.bomb.PowerUpSystem;
 import nangorblast.input.Command;
 import nangorblast.model.GameWorld;
 
@@ -59,7 +60,7 @@ public final class GameFactory {
                 new BombSystem(), // 3, then ExplosionSystem
                 new ExplosionSystem(),
                 // 4. HazardSystem
-                // 5. PowerUpSystem
+                new PowerUpSystem(), // 5
                 new LifeSystem(), // 5b, after every damage source
                 new TimerSystem(), // 6
                 new WinLoseSystem() // 7

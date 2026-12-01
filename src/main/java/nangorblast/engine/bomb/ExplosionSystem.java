@@ -14,6 +14,7 @@ import nangorblast.model.Damageable;
 import nangorblast.model.Entity;
 import nangorblast.model.GameWorld;
 import nangorblast.model.block.Block;
+import nangorblast.model.block.DestructibleBlock;
 import nangorblast.model.bomb.Bomb;
 import nangorblast.model.explosion.Explosion;
 import org.slf4j.Logger;
@@ -87,6 +88,9 @@ public final class ExplosionSystem implements GameSystem {
                     if (block.get().isDestroyedBy(bomb.type())) {
                         block.get().deactivate();
                         LOG.debug("{} at {} destroyed", block.get().kind(), tile);
+                        if (block.get() instanceof DestructibleBlock) {
+                            PowerUpSystem.dropFrom(world, tile); // F04.2.2, F06.3.7
+                        }
                     }
                     break;
                 }
