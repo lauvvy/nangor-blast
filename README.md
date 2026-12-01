@@ -20,7 +20,7 @@ The status column follows [`TODO.md`](docs/TODO.md). Last checked on 1 December 
 | F03 | Explosion | In progress |
 | F04 | Indestructible, Destructible, and Reinforced Block | Done |
 | F05 | Patrol and Chase enemies, boss Hades | Done in code and tests; not yet placed on the real map |
-| F06 | Five power-ups | Not started |
+| F06 | Five power-ups | Done |
 | F07 | Red Mountain map with Lava Tiles | In progress |
 | F08 | Score | Not started |
 | F09 | Menu, game states, pause, game over | Done |

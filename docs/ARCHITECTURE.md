@@ -286,6 +286,13 @@ As built in `B-02`:
 - A `Damageable` in the flames gets `takeDamage` with `DamageSource.EXPLOSION` and the bomb's `damage()` (1, or 2 for a Pumped Bomb). It is marked hurt only when `takeDamage` returns true, so an invulnerable player or a boss that is not vulnerable is tried again each tick while the flames last. A bomb in the flames is triggered and explodes in the same tick. The system resolves chains until no due bombs remain; deactivating each bomb before creating flames bounds the chain by the active bomb count. Power-ups are not `Damageable` and are left alone.
 - **For Ilham:** `NormalEnemy` and `Boss` only need `Damageable.takeDamage`; return true when the hit counts and false while the boss is not vulnerable.
 
+As built in `B-07`:
+
+- `model/powerup/PowerUpType` holds the five types of F06.2, each with its `EntityKind` and its effect, which calls the capped mutator on `Player`. `model/powerup/PowerUp` is a walkable, non-`Damageable` entity; `applyTo(Player)` gives the effect once and deactivates it.
+- `ExplosionSystem` calls `PowerUpSystem.dropFrom(world, tile)` for each Destructible Block it destroys. It rolls `world.random()`: below 0.30 it drops one type chosen uniformly. If the destroyed block was the last Destructible Block, the player has not unlocked the Remote Detonator, and none lies on the map, it drops a Remote Detonator regardless of the roll, so one is always obtainable.
+- `engine/bomb/PowerUpSystem` runs at step 5 while PLAYING. A living player not waiting to respawn collects every power-up on its tile and a `HudMessage` with the power-up's name is published. Enemies never collect. Effects live on `Player` and survive a lost life; restart builds a new `Player`.
+- **For Areli:** `EntityFactory` can build `+ f s r h` with `new PowerUp(position, PowerUpType.X)`.
+
 Order of work inside one tick:
 
 1. Drain the command queue and pass each command to every `CommandHandler`. Handlers run in every state, so the pause command works while paused. `PlayerSystem` is a handler and a system, and it ignores moves unless the state is `PLAYING`.

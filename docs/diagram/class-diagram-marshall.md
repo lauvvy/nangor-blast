@@ -92,9 +92,9 @@ classDiagram
 
     %% model/powerup
     class PowerUp {
-        <<planned B-07>>
         -PowerUpType type
         +applyTo(Player player) void
+        +type() PowerUpType
     }
     class PowerUpType {
         <<enumeration>>
@@ -114,7 +114,9 @@ classDiagram
         +update(GameWorld world, double dt) void
     }
     class PowerUpSystem {
-        <<planned B-07>>
+        +DROP_CHANCE double$
+        +update(GameWorld world, double dt) void
+        ~dropFrom(GameWorld world, Position tile)$ Optional~PowerUp~
     }
     class ScoreSystem {
         <<planned B-08>>
