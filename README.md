@@ -25,7 +25,7 @@ The status column follows [`TODO.md`](docs/TODO.md). Last checked on 1 December 
 | F08 | Score | Done |
 | F09 | Menu, game states, pause, game over | Done |
 | B01 | GUI (bonus) | Not started |
-| B02 | Bomb Kick (bonus) | Not started |
+| B02 | Bomb Kick (bonus) | Done |
 | B03 | Map Maker (bonus) | Not started |
 | B04 | Local Multiplayer (bonus) | Not started |
 | B05 | Five design patterns (bonus) | Not started |

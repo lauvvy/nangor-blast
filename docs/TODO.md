@@ -104,7 +104,7 @@ Local tracker for the four-person team. IDs, owners, and due dates come from the
 | ID | Task | Owner | Branch | Spec | Status | Due | Next step or verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | X-01 | Five design patterns documented | Laura | `docs/X-01-design-patterns` | B05 | Pending | 1 Dec | Keep the pattern table in `ARCHITECTURE.md` current as classes are written. |
-| X-02 | Bomb Kick | Marshall | `feat/X-02-bomb-kick` | B02 | Pending | 29 Nov | Starts after B-01. |
+| X-02 | Bomb Kick | Marshall | `feat/X-02-bomb-kick` | B02 | Done | 29 Nov | 1 Dec: new action `KICK` (key `K`) kicks the resting bomb on the tile the player faces; it slides 8 tiles per second. `BombKickTest` (7 tests) shows a kicked bomb sliding until a block, the map edge, another bomb, an enemy, or a player, with its fuse still running and exploding where it stopped; sliding over a power-up without taking it; place, step away, turn, and kick through the real `PlayerSystem` and `BombSystem`; and no kick with nothing in front, facing away, or paused. How to Play lists the key. 258 tests green on Windows with JDK 21. Not seen in a real terminal. Not reviewed. |
 | X-03 | Map Maker | Areli | `feat/X-03-map-maker` | B03 | Pending | 1 Dec | Starts after M-02. |
 | X-04 | Local Multiplayer | Marshall | `feat/X-04-local-multiplayer` | B04 | Pending | 1 Dec | Starts after C-06 and B-07. |
 | X-05 | Creativity feature | Ilham | `feat/X-05-creativity` | BXX | Pending | 1 Dec | The team picks the feature by 20 Nov. |
