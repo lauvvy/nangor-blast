@@ -18,6 +18,7 @@ import nangorblast.engine.WinLoseSystem;
 import nangorblast.engine.bomb.BombSystem;
 import nangorblast.engine.bomb.ExplosionSystem;
 import nangorblast.engine.bomb.PowerUpSystem;
+import nangorblast.engine.bomb.ScoreSystem;
 import nangorblast.input.Command;
 import nangorblast.model.GameWorld;
 
@@ -41,6 +42,7 @@ public final class GameFactory {
      */
     public static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow) {
         PlayerSystem players = new PlayerSystem();
+        ScoreSystem.attachTo(world); // F08, event driven
         return new GameLoop(world, commands, handlers(players, flow), systems(players),
                 GameLoop.DEFAULT_TICKS_PER_SECOND, GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
                 w -> SnapshotBuilder.build(w).withPanel(flow.panel()));

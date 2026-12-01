@@ -119,7 +119,9 @@ classDiagram
         ~dropFrom(GameWorld world, Position tile)$ Optional~PowerUp~
     }
     class ScoreSystem {
-        <<planned B-08>>
+        +LIFE_BONUS int$
+        +SECOND_BONUS int$
+        +attachTo(GameWorld world)$ void
     }
 
     Entity <|-- Bomb

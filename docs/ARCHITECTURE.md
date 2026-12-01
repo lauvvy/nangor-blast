@@ -293,6 +293,11 @@ As built in `B-07`:
 - `engine/bomb/PowerUpSystem` runs at step 5 while PLAYING. A living player not waiting to respawn collects every power-up on its tile and a `HudMessage` with the power-up's name is published. Enemies never collect. Effects live on `Player` and survive a lost life; restart builds a new `Player`.
 - **For Areli:** `EntityFactory` can build `+ f s r h` with `new PowerUp(position, PowerUpType.X)`.
 
+As built in `B-08`:
+
+- `engine/bomb/ScoreSystem.attachTo(world)` subscribes two listeners to the world's `EventBus`; it is not a `GameSystem`. `EnemyDefeated` adds its `scoreValue` (`NormalEnemy.SCORE_VALUE` 100, `Boss.SCORE_VALUE` 500). `GameEnded` with WIN adds 100 per life and 10 per second left; LOSE adds nothing. The bonus is added while `WinLoseSystem` publishes, so the snapshot of that tick already shows the final score.
+- `GameFactory.newLoop` attaches it once per world, so restart starts again from 0.
+
 Order of work inside one tick:
 
 1. Drain the command queue and pass each command to every `CommandHandler`. Handlers run in every state, so the pause command works while paused. `PlayerSystem` is a handler and a system, and it ignores moves unless the state is `PLAYING`.
