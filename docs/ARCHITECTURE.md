@@ -328,6 +328,11 @@ As built in `M-03`:
 - `engine/hazard/HazardSystem` is step 4 of the tick. While PLAYING it ticks every `LavaTile` in the world; all start DORMANT and get the same `dt`, so they erupt together. Pause freezes the cycle.
 - The MVP-0 `StandInMap` builds `H` as a real `LavaTile`, set in `GameMap` and added as an entity, as `EntityFactory.populate` does. C-09 passes `LavaTile::new` as the lava creator.
 
+As built in `M-04`:
+
+- After ticking a tile, `HazardSystem` calls `setWarnings(tile, {its position})` during WARNING and `clearWarnings(tile)` otherwise, so the renderer draws `!` for exactly that second.
+- During ERUPTING it calls `takeDamage(new Damage(1, tile.eruptionId(), HAZARD))` on every active player standing on the tile. The shared activation id and the 1.5-second invulnerability after a hit mean a player loses at most one life per eruption; an invulnerable player loses none. Enemies and the boss are never hurt by lava (PRD question 2). `LifeSystem` respawns a burned player like any other hit.
+
 Order of work inside one tick:
 
 1. Drain the command queue and pass each command to every `CommandHandler`. Handlers run in every state, so the pause command works while paused. `PlayerSystem` is a handler and a system, and it ignores moves unless the state is `PLAYING`.
