@@ -29,12 +29,14 @@ public final class PowerUpSystem implements GameSystem {
         if (world.state() != GameState.PLAYING) {
             return;
         }
-        // Only players collect (F06.3.3). B04 adds the second player here.
-        collect(world, world.player());
+        // Only players collect (F06.3.3), and the effect goes to the one who took it (B04 rule 4).
+        for (Player player : world.players()) {
+            collect(world, player);
+        }
     }
 
     private static void collect(GameWorld world, Player player) {
-        if (!player.isAlive() || player.isRespawnPending()) {
+        if (!player.isAlive() || !player.isActive() || player.isRespawnPending()) {
             return;
         }
         for (PowerUp powerUp : world.entities(PowerUp.class)) {
@@ -72,7 +74,8 @@ public final class PowerUpSystem implements GameSystem {
 
     /** True when no block is left to drop a Remote Detonator and none has been made obtainable. */
     private static boolean remoteStillNeeded(GameWorld world) {
-        if (!world.entities(DestructibleBlock.class).isEmpty() || world.player().isRemoteUnlocked()) {
+        if (!world.entities(DestructibleBlock.class).isEmpty()
+                || world.players().stream().anyMatch(Player::isRemoteUnlocked)) {
             return false;
         }
         return world.entities(PowerUp.class).stream()

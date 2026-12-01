@@ -31,8 +31,8 @@ public final class WinLoseSystem implements GameSystem {
         if (world.state() != GameState.PLAYING) {
             return;
         }
-        Player player = world.player();
-        if (!player.isAlive() || world.timeLeft() <= 0) {
+        // B04 rule 7: LOSE only once every player is out of lives.
+        if (world.players().stream().noneMatch(Player::isAlive) || world.timeLeft() <= 0) {
             end(world, GameState.LOSE);
             return;
         }
@@ -42,7 +42,10 @@ public final class WinLoseSystem implements GameSystem {
                 exit.open();
                 LOG.info("Every enemy is defeated, the exit at {} is open", exit.position());
             }
-            if (exit.isOpen() && exit.position().equals(player.position())) {
+            // B04 rule 8: any living player on the open exit wins for both.
+            boolean onExit = world.players().stream()
+                    .anyMatch(p -> p.isAlive() && p.position().equals(exit.position()));
+            if (exit.isOpen() && onExit) {
                 end(world, GameState.WIN);
                 return;
             }
@@ -50,10 +53,11 @@ public final class WinLoseSystem implements GameSystem {
     }
 
     private static void end(GameWorld world, GameState result) {
-        Player player = world.player();
+        // Shared score (B04 rule 5): the WIN bonus counts the lives of every player.
+        int lives = world.players().stream().mapToInt(Player::lives).sum();
         int secondsLeft = (int) Math.ceil(world.timeLeft());
-        LOG.info("{}: {} lives, {} s left, score {}", result, player.lives(), secondsLeft, world.score());
+        LOG.info("{}: {} lives, {} s left, score {}", result, lives, secondsLeft, world.score());
         world.setState(result);
-        world.bus().publish(new GameEnded(result, player.lives(), secondsLeft));
+        world.bus().publish(new GameEnded(result, lives, secondsLeft));
     }
 }

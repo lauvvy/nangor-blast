@@ -46,6 +46,7 @@ final class CliFrame {
         return switch (kind) {
             case EXPLOSION -> new Glyph('*', 0xFFD54F, 1);
             case PLAYER -> new Glyph('P', 0x4FC3F7, 3);
+            case PLAYER_TWO -> new Glyph('P', 0xFFB74D, 3);
             case BOSS -> new Glyph('B', 0xE53935, 4);
             case NORMAL_ENEMY -> new Glyph('E', 0xB565D8, 5);
             case BOMB_NORMAL -> new Glyph('o', 0xECEFF1, 6);
@@ -99,7 +100,8 @@ final class CliFrame {
     private void drawHud(WorldSnapshot.Hud hud) {
         String bomb = hud.selectedBomb().name().charAt(0)
                 + hud.selectedBomb().name().substring(1).toLowerCase(Locale.ROOT);
-        String left = String.format(Locale.ROOT, "Lives %d  Bomb %-6s  Score %d  Time ", hud.lives(), bomb, hud.score());
+        String lives = hud.secondLives() < 0 ? Integer.toString(hud.lives()) : hud.lives() + "/" + hud.secondLives();
+        String left = String.format(Locale.ROOT, "Lives %s  Bomb %-6s  Score %d  Time ", lives, bomb, hud.score());
         put(0, 0, left, TEXT);
         put(0, left.length(), Integer.toString(hud.secondsLeft()),
                 hud.secondsLeft() < LOW_TIME_SECONDS ? ERROR : TEXT);

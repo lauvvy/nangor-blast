@@ -29,6 +29,7 @@ public final class GameWorld {
     private final int width;
     private final int height;
     private final Player player;
+    private final List<Player> players = new ArrayList<>();
     private final Random random;
     private final EventBus bus = new EventBus();
     private final List<Entity> entities = new ArrayList<>();
@@ -55,6 +56,7 @@ public final class GameWorld {
             throw new IllegalArgumentException("Player spawn " + player.position() + " is outside the map");
         }
         entities.add(player);
+        players.add(player);
     }
 
     public String mapName() {
@@ -74,8 +76,44 @@ public final class GameWorld {
                 && position.row() >= 0 && position.row() < height;
     }
 
+    /** The first player. In a one-player game, the only one. */
     public Player player() {
         return player;
+    }
+
+    /** Every player, first player first, including those out of lives (B04). */
+    public List<Player> players() {
+        return List.copyOf(players);
+    }
+
+    /** The player with {@code index}, if this game has one. */
+    public Optional<Player> player(int index) {
+        return index >= 0 && index < players.size() ? Optional.of(players.get(index)) : Optional.empty();
+    }
+
+    /** B04: adds the next player. Its {@code playerIndex} must be the number of players so far. */
+    public void addPlayer(Player next) {
+        if (next.playerIndex() != players.size()) {
+            throw new IllegalArgumentException("Expected player index " + players.size() + ", got "
+                    + next.playerIndex());
+        }
+        add(next);
+        players.add(next);
+    }
+
+    /** The living player closest to {@code from} by tile distance, for enemies to face and chase. */
+    public Player closestLivingPlayer(Position from) {
+        Player closest = player;
+        int best = Integer.MAX_VALUE;
+        for (Player candidate : players) {
+            int distance = Math.abs(candidate.position().col() - from.col())
+                    + Math.abs(candidate.position().row() - from.row());
+            if (candidate.isAlive() && candidate.isActive() && distance < best) {
+                closest = candidate;
+                best = distance;
+            }
+        }
+        return closest;
     }
 
     public Random random() {
