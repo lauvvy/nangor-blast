@@ -322,6 +322,12 @@ As built in `X-04`:
 - `EntityKind.PLAYER_TWO` is drawn as an amber `P`. `WorldSnapshot.Hud.secondLives` is -1 in a one-player game; the CLI HUD shows `Lives 3/2` in a two-player game.
 - A terminal reports key presses only (S-02), so in the CLI both players tap keys. How to Play says so.
 
+As built in `M-03`:
+
+- `model/map/LavaState` is DORMANT (3 s), WARNING (1 s), and ERUPTING (1 s, PRD question 2), each with its `EntityKind`. `model/map/LavaTile` extends `Tile`, is walkable for everyone, and keeps its state and the seconds spent in it. `tick(dt)` passes through every state `dt` covers. Each eruption gets a new `Damage` activation id, `eruptionId()`.
+- `engine/hazard/HazardSystem` is step 4 of the tick. While PLAYING it ticks every `LavaTile` in the world; all start DORMANT and get the same `dt`, so they erupt together. Pause freezes the cycle.
+- The MVP-0 `StandInMap` builds `H` as a real `LavaTile`, set in `GameMap` and added as an entity, as `EntityFactory.populate` does. C-09 passes `LavaTile::new` as the lava creator.
+
 Order of work inside one tick:
 
 1. Drain the command queue and pass each command to every `CommandHandler`. Handlers run in every state, so the pause command works while paused. `PlayerSystem` is a handler and a system, and it ignores moves unless the state is `PLAYING`.
