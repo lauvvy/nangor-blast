@@ -303,6 +303,15 @@ As built in `X-02`:
 - `Action.KICK` (bound to `K`) is handled by `BombSystem`: while PLAYING, the resting bomb on the tile in front of the player is kicked in the direction the player faces. Walking into a bomb still only turns the player, so the F01.2.5 movement rule is unchanged.
 - `Bomb` keeps a slide direction and a fraction of a tile. Each tick `BombSystem.update` ticks the fuse, then moves a sliding bomb `KICK_SPEED` (8) tiles per second. It stops before the map edge, a block, another bomb, a player, or any `Hostile`, and slides over power-ups, lava, and the exit. A bomb sliding into flames is triggered by `ExplosionSystem` as usual.
 
+As built in `X-04`:
+
+- `GameWorld.players()` lists every player, first player first; `player()` is still the first and `player(index)` finds one by `playerIndex`. `addPlayer` adds player two, and `closestLivingPlayer(from)` gives enemies a target. `GameFactory.newWorld(2)` places player two on the free tile nearest player one's spawn (`LifeSystem.freeTileNear`). `Main --players 2` and `make run-2p` start it.
+- `PlayerSystem` keeps the step cooldown and buffered move per player. `BombSystem` and `PlayerSystem` route each command by `Command.playerIndex()`; `PowerUpSystem` and `LifeSystem` loop over every player. Menus and pause stay with player one's keys.
+- `LifeSystem` deactivates a player out of lives when there are two players, so it leaves the map and takes no commands. `WinLoseSystem` gives LOSE when no player is alive or the timer ends, and WIN when any living player stands on the open exit. `GameEnded.livesLeft` is the sum of both players' lives, so the shared score counts both.
+- `ChaseBehavior`, `BossSystem` (facing), and `BeamAttack` aim at `closestLivingPlayer`; with one player this is the same player as before.
+- `EntityKind.PLAYER_TWO` is drawn as an amber `P`. `WorldSnapshot.Hud.secondLives` is -1 in a one-player game; the CLI HUD shows `Lives 3/2` in a two-player game.
+- A terminal reports key presses only (S-02), so in the CLI both players tap keys. How to Play says so.
+
 Order of work inside one tick:
 
 1. Drain the command queue and pass each command to every `CommandHandler`. Handlers run in every state, so the pause command works while paused. `PlayerSystem` is a handler and a system, and it ignores moves unless the state is `PLAYING`.
