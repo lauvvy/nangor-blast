@@ -19,6 +19,7 @@ import nangorblast.engine.bomb.BombSystem;
 import nangorblast.engine.bomb.ExplosionSystem;
 import nangorblast.engine.bomb.PowerUpSystem;
 import nangorblast.engine.bomb.ScoreSystem;
+import nangorblast.engine.hazard.HazardSystem;
 import nangorblast.core.InvalidMapException;
 import nangorblast.core.Position;
 import nangorblast.input.Command;
@@ -84,7 +85,7 @@ public final class GameFactory {
                 new BossSystem(),
                 new BombSystem(), // 3, then ExplosionSystem
                 new ExplosionSystem(),
-                // 4. HazardSystem
+                new HazardSystem(), // 4
                 new PowerUpSystem(), // 5
                 new LifeSystem(), // 5b, after every damage source
                 new TimerSystem(), // 6
