@@ -30,15 +30,17 @@ public final class BeamAttack implements AttackPattern {
         Set<Position> tiles = new LinkedHashSet<>();
         for (int index = 0; index < lineCount; index++) {
             int offset = index * adjacentOffset;
-            Position center = horizontal
-                ? new Position(player.col(), player.row() + offset)
-                : new Position(player.col() + offset, player.row());
-            if (!world.inBounds(center) || (offset != 0 && AttackTiles.isBlock(world, center))) {
+            Position origin = horizontal
+                    ? new Position(boss.position().col(), player.row() + offset)
+                    : new Position(player.col() + offset, boss.position().row());
+
+            if (!world.inBounds(origin) || AttackTiles.isBlock(world, origin)) {
                 continue;
             }
-            tiles.add(center);
-            tiles.addAll(AttackTiles.ray(world, center, one, Integer.MAX_VALUE));
-            tiles.addAll(AttackTiles.ray(world, center, two, Integer.MAX_VALUE));
+
+            tiles.add(origin);
+            tiles.addAll(AttackTiles.ray(world, origin, one, Integer.MAX_VALUE));
+            tiles.addAll(AttackTiles.ray(world, origin, two, Integer.MAX_VALUE));
         }
         return tiles;
     }
