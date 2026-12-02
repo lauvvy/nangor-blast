@@ -1,6 +1,7 @@
 package nangorblast.engine;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -64,6 +65,9 @@ public final class GameFlow implements CommandHandler {
     private double time;
     private final Map<Action, Double> lastSeen = new EnumMap<>(Action.class);
     private boolean exited;
+
+    // Bonus
+    private Function<GameWorld, List<String>> summary = world -> List.of();
 
     /**
      * @param key the key a player presses for an action, for help text ({@code KeyBindings::label})
@@ -237,9 +241,17 @@ public final class GameFlow implements CommandHandler {
 
     private Screen gameOver(GameWorld world) {
         String title = world.state() == GameState.WIN ? "You win!" : "Game over";
-        return new Screen(title, List.of("Final score  " + world.score()), List.of(
+        List<String> lines = new ArrayList<>();         // Bonus
+        lines.add("Final score  " + world.score());     // Bonus
+        lines.addAll(summary.apply(world));             // Bonus
+        return new Screen(title, List.copyOf(lines), List.of(
                 new Item("Play Again", w -> exit(Outcome.RESTART)),
                 new Item("Main Menu", w -> exit(Outcome.MENU)),
                 new Item("Exit", w -> exit(Outcome.QUIT))), null, false);
+    }
+
+    // Bonus
+    public void setSummary(Function<GameWorld, List<String>> summary) {
+        this.summary = Objects.requireNonNull(summary, "summary");
     }
 }
