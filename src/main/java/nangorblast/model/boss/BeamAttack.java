@@ -23,9 +23,13 @@ public final class BeamAttack implements AttackPattern {
         boolean horizontal = boss.facing() == Direction.LEFT || boss.facing() == Direction.RIGHT;
         Direction one = horizontal ? Direction.LEFT : Direction.UP;
         Direction two = horizontal ? Direction.RIGHT : Direction.DOWN;
-        int spread = phase == BossPhase.PHASE_TWO ? 1 : 0;
+        int line = horizontal ? player.row() : player.col();
+        int lineLimit = horizontal ? world.height() : world.width();
+        int adjacentOffset = line + 1 < lineLimit ? 1 : -1;
+        int lineCount = phase == BossPhase.PHASE_TWO ? 2 : 1;
         Set<Position> tiles = new LinkedHashSet<>();
-        for (int offset = -spread; offset <= spread; offset++) {
+        for (int index = 0; index < lineCount; index++) {
+            int offset = index * adjacentOffset;
             Position center = horizontal
                 ? new Position(player.col(), player.row() + offset)
                 : new Position(player.col() + offset, player.row());

@@ -174,6 +174,24 @@ class BossSystemTest {
     }
 
     @Test
+    void skipHeavyPunchWhenTheFirstTileIsBlocked() {
+        GameWorld world = TestWorlds.fromAscii("P...#..");
+        AttackPattern spin = new SpinAttack();
+        TestBoss boss = addBoss(world, new HeavyPunch(), spin);
+        BossSystem system = new BossSystem();
+
+        for (int attack = 0; attack < 2; attack++) {
+            secondsUntil(system, world, boss, BossAttackState.WARNING);
+            assertEquals(BossAttackState.WARNING, boss.state());
+            assertEquals(spin, boss.currentPattern());
+            assertFalse(world.warningTiles().isEmpty());
+
+            secondsUntil(system, world, boss, BossAttackState.ACTIVE);
+            secondsUntil(system, world, boss, BossAttackState.COOLDOWN);
+        }
+    }
+
+    @Test
     void bossAttackDoesNotDamageBlocks() {
         GameWorld world = TestWorlds.fromAscii("P...#..");
         TestBoss boss = addBoss(world, new SpinAttack());

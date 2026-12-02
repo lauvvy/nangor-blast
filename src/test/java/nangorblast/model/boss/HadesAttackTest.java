@@ -195,15 +195,15 @@ class HadesAttackTest {
     }
 
     @Test
-    void beamPhaseTwoHitsThreeAdjacentRowsOrColumns() {
+    void beamPhaseTwoHitsTwoAdjacentRowsOrColumns() {
         GameWorld world = worldWithPlayerAt(2, 7);
         Hades hades = hadesIn(world);
         AttackPattern beam = new BeamAttack();
 
         hades.face(Direction.LEFT);
-        assertEquals(rect(0, 10, 6, 8), beam.tiles(hades, world, BossPhase.PHASE_TWO));
+        assertEquals(rect(0, 10, 7, 8), beam.tiles(hades, world, BossPhase.PHASE_TWO));
         hades.face(Direction.UP);
-        assertEquals(rect(1, 3, 0, 10), beam.tiles(hades, world, BossPhase.PHASE_TWO));
+        assertEquals(rect(2, 3, 0, 10), beam.tiles(hades, world, BossPhase.PHASE_TWO));
         assertEquals(1.0, beam.duration(BossPhase.PHASE_TWO), 1e-9);
     }
 }
