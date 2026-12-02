@@ -1,7 +1,9 @@
 package nangorblast.engine.enemy;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import nangorblast.core.EnemyDefeated;
 import nangorblast.core.Position;
@@ -39,11 +41,17 @@ public final class BossSystem implements GameSystem {
             return;
         }
         boss.faceTowards(world.closestLivingPlayer(boss.position()).position());
-        AttackPattern next = choose(world, boss);
-        if (next == null) {
+        Map<AttackPattern, Set<Position>> candidates = usableAttack(world, boss);
+        if (candidates.size() > 1) {
+            candidates.remove(boss.lastPattern());
+        }
+        if (candidates.isEmpty()) {
             return;
         }
-        Set<Position> tiles = next.tiles(boss, world, boss.phase());
+
+        List<AttackPattern> patterns = new ArrayList<>(candidates.keySet());
+        AttackPattern next = patterns.get(world.random().nextInt(patterns.size()));
+        Set<Position> tiles = candidates.get(next);
         boss.startWarning(next, tiles);
         world.setWarnings(boss, tiles);
         LOG.debug("Boss at {} warns {} on {} tiles", boss.position(), next.name(), tiles.size());
@@ -69,20 +77,18 @@ public final class BossSystem implements GameSystem {
             LOG.debug("Boss at {} cools down, vulnerable: {}", boss.activationId(), DamageSource.BOSS_ATTACK);
         }
     }
-    private static AttackPattern choose(GameWorld world, Boss boss) {
-        List<AttackPattern> usable = new ArrayList<>();
+
+    private static Map<AttackPattern, Set<Position>> usableAttack(GameWorld world, Boss boss) {
+        Map<AttackPattern, Set<Position>> candidates = new LinkedHashMap<>();
         for (AttackPattern pattern : boss.patterns()) {
             if (pattern.isUsable(boss, world, boss.phase())) {
-                usable.add(pattern);
+                Set<Position> tiles = pattern.tiles(boss, world, boss.phase());
+                if (!tiles.isEmpty()) {
+                    candidates.put(pattern, tiles);
+                }
             }
         }
-        if (usable.size() > 1) {
-            usable.remove(boss.lastPattern());
-        }
-        if (usable.isEmpty()) {
-            return null;
-        }
-        return usable.get(world.random().nextInt(usable.size()));
+        return candidates;
     }
 
     private static void defeat(GameWorld world, Boss boss) {
