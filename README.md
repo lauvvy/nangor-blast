@@ -29,7 +29,7 @@ The status column follows [`TODO.md`](docs/TODO.md). Last checked on 1 December 
 | B03 | Map Maker (bonus) | Not started |
 | B04 | Local Multiplayer (bonus) | Done in the CLI (`make run-2p`, tap keys) |
 | B05 | Five design patterns (bonus) | Not started |
-| BXX | Creativity feature (bonus), not yet chosen | Not started |
+| BXX | Creativity feature (bonus), Run summary on the Game Over screen | Done |
 
 ## Screenshot or Demo
 
