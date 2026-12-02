@@ -179,6 +179,17 @@ class GameFlowTest {
     }
 
     @Test
+    void gameOverShowsTheRunSummaryUnderTheScore() {
+        flow.setSummary(w -> List.of("Defeated 5 of 6", "Lives lost 2   Time left 120 s"));
+        world.addScore(450);
+        world.setState(GameState.LOSE);
+        flow.afterTick(world, DT);
+
+        assertEquals(List.of("Final score  450", "Defeated 5 of 6", "Lives lost 2   Time left 120 s"), 
+                flow.panel().lines());
+    }
+
+    @Test
     void winHasItsOwnTitle() {
         world.setState(GameState.WIN);
         flow.afterTick(world, DT);
