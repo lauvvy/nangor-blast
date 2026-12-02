@@ -12,6 +12,7 @@ import nangorblast.engine.GameLoop;
 import nangorblast.engine.GameSystem;
 import nangorblast.engine.LifeSystem;
 import nangorblast.engine.PlayerSystem;
+import nangorblast.engine.RunStats;     // Bonus
 import nangorblast.engine.SnapshotBuilder;
 import nangorblast.engine.TimerSystem;
 import nangorblast.engine.WinLoseSystem;
@@ -65,6 +66,8 @@ public final class GameFactory {
      * calls this again with a new world, so no system keeps state from the last game.
      */
     public static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow) {
+        RunStats stats = RunStats.listenTo(world);  // Bonus   
+        flow.setSummary(stats::lines);              // Bonus
         PlayerSystem players = new PlayerSystem();
         ScoreSystem.attachTo(world); // F08, event driven
         return new GameLoop(world, commands, handlers(players, flow), systems(players),
