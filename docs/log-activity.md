@@ -72,8 +72,10 @@ Aturan pengisian:
 | 28 November 2026 | `E-07` tes serangan boss berhenti di blok | Menambah tes `straightAttackStopsAtABlock` di `BossSystemTest`. |
 | 29 November 2026 | `E-07` tes blokir dan tile peringatan | Menambah tes serangan lurus berhenti di blok, serangan boss tidak merusak blok, dan tile peringatan ada tepat 1 detik di `BossSystemTest`. |
 | 1 Desember 2026 | `M-06` layar How to Play dan README | Menambah kontrol menu di layar How to Play dan 2 tes `GameFlowTest`. Memperbarui tabel fitur di `README.md`. Tes hijau. Belum dilihat di terminal sungguhan. |
+| 2 Desember 2026 | `X-05` Ringkasan akhir permainan | Menampilkan jumlah musuh yang dikalahkan, nyawa yang hilang, dan sisa waktu pada layar You win dan Game Over. `RunStatsTest` dan `GameFlowTest` lulus. |
 | 2 Desember 2026 | Perbaikan `E-02`, `E-06`, dan `E-07` | Chase Enemy kembali ke jalur patroli, Beam fase 2 menargetkan dua garis bersebelahan, dan Hades melewati pola tanpa petak sasaran. Tes regresi ditambahkan atau diperbarui untuk ketiga perubahan. Seluruh suite Gradle lulus. |
 | 2 Desember 2026 | `B-XX` ringkasan permainan | Menambah dan mengupdate `RunStats`, `RunStatsTest`, `GameFlow`, `GameFlowTest`, dan `GameFactory` untuk mengimplementasikan bonus (ringkasan musuh dikalahkan, nyawa hilang, dan sisa waktu). |
+| 3 Desember 2026 | `E-03`, `E-04`, `E-07` Enemy damage tests and Hades Beam blocking | Menambah tes ledakan Normal Bomb, kehilangan satu nyawa per aktivasi serangan boss, dan event kekalahan yang terbit sekali. Tes Beam fase 1 memastikan pemain di balik blok berada di luar area serangan. Seluruh suite Gradle lulus. |
 
 ## Areli Matthew Widodo / 18225102
 

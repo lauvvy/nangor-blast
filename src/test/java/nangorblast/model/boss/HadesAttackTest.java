@@ -122,6 +122,23 @@ class HadesAttackTest {
     }
 
     @Test
+    void beamStopsAtBlockBeforeReachingPlayer() {
+        GameWorld world = TestWorlds.fromAscii("P..#....");
+        Hades hades = new Hades(new Position(5, 0));
+        world.add(hades);
+        hades.face(Direction.LEFT);
+
+        Set<Position> tiles = new BeamAttack().tiles(hades, world, BossPhase.PHASE_ONE);
+
+        assertTrue(tiles.contains(new Position(4, 0)),
+                "Petak sebelum blok harus terkena Beam");
+        assertFalse(tiles.contains(new Position(3, 0)),
+                "Petak blok harus menghentikan Beam");
+        assertFalse(tiles.contains(world.player().position()),
+                "Pemain di balik blok harus terlindungi");
+    }
+
+    @Test
     void hadesIsVulnerableOnlyAfterHeavyPunchAndSpinAttack() {
         assertTrue(new HeavyPunch().grantsVulnerability());
         assertTrue(new SpinAttack().grantsVulnerability());
