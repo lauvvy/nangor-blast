@@ -2,7 +2,7 @@
 
 Local tracker for the four-person team. IDs, owners, and due dates come from the Implementation Plan in [`ARCHITECTURE.md`](ARCHITECTURE.md), where each task's completion criteria are written.
 
-**Last updated** 1 December 2026
+**Last updated** 3 December 2026
 
 ## How to use this file
 
@@ -98,6 +98,8 @@ Local tracker for the four-person team. IDs, owners, and due dates come from the
 | G-02 | GUI key input | Laura | `feat/G-02-gui-input` | B01 | Pending | 24 Nov | Starts after G-01. |
 | G-03 | GUI menu, HUD, pause, game over | Laura | `feat/G-03-gui-screens` | B01 | Pending | 27 Nov | Starts after G-01 and C-07. |
 | G-04 | Animation | Laura | `feat/G-04-gui-animation` | B01 | Pending | 1 Dec | Starts after G-01. |
+| G-05 | Customize Character | Laura | `feat/G-04-gui-animation` | B01 | In progress | — | 1–2 Dec. Built Deeper's 3D preview and separate Skin, Color, Outfit, and Helmet options. Windows GUI checks exercised the palette, HEX input, 360° preview rotation, the selected look in gameplay, and persistence. Awaiting merge. |
+| G-06 | Audio | Laura | `feat/G-04-gui-animation` | B01 | In progress | — | 2–3 Dec. Added lobby and arena music, gameplay SFX, and independent Music and SFX levels from 1 to 100 in the lobby and pause menu. Windows OpenAL checks verified the mix, saved levels, and separate lava and Hades cues. Awaiting merge. |
 
 ## Other bonuses
 

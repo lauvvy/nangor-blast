@@ -537,6 +537,8 @@ Task dependencies remain unchanged. Areli owns the map, environment, configurati
 | G-02 | GUI key input | B01 | G-01 | 24 Nov | Every action available in the CLI works in the GUI through the same `Command` objects, and two keys held together are both read. |
 | G-03 | GUI menu, HUD, pause, and game over screens | B01 | G-01, C-07 | 27 Nov | The full flow from menu to WIN or LOSE can be played without the terminal. Menus and the HUD are laid out with Scene2D tables, not fixed positions. |
 | G-04 | Sprites and animation for movement, explosions, warnings, and lava states | B01 | G-01 | 1 Dec | A step between tiles is drawn smoothly. Explosion, warning, and the three lava states are each distinguishable at a glance. The game holds 20 ticks per second. |
+| G-05 | Customize Character | B01 | G-03, G-04 | — | Players select a skin, color, outfit, and helmet in the lobby. The color palette and HEX input update a 360° preview. The chosen look applies in the arena and is restored on the next launch. |
+| G-06 | Audio | B01 | G-03 | — | Background music loops in the lobby and arena. Gameplay events play distinct sound effects. Audio Settings opens from the lobby and pause menu, sets Music and SFX independently from 1 to 100, and restores both levels on launch. |
 
 ### Other bonuses
 
