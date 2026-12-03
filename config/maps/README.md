@@ -20,9 +20,13 @@ and comments are not part of the format; `#` always means a wall.
 | `B` | Boss from the configured boss constructor |
 | `H` | Lava Tile from the configured lava constructor, initially dormant |
 | `X` | Closed `Exit` |
+| `+` | Bomb Up |
+| `f` | Fire Up |
+| `s` | Speed Up |
+| `r` | Remote Detonator |
+| `h` | Heart |
 
-Other map types, bombs, explosions, and power-ups cannot be placed in this
-initial map format. Reinforced Blocks are supported by the legend, although
+Bombs and explosions are created during play. Reinforced Blocks are supported by the legend, although
 the supplied Red Mountain layout contains none.
 
 The top-left tile is `Position(0, 0)`. Columns increase to the right and rows
@@ -61,8 +65,7 @@ Floor terrain does not appear in `world.entitiesAt`, so a floor tile does
 not prevent respawn. Lava is the same object in both the terrain grid and
 the gameplay entity list, making it available to hazard systems.
 `GameMap.lavaTiles()` returns an immutable snapshot in row order; its
-temporary return type is `List<Tile>` until M-03 supplies the concrete
-`LavaTile` used by the diagram's `List<LavaTile>` signature.
+return type is `List<Tile>` and file-backed arenas fill it with `LavaTile` instances.
 
 The composition root supplies player speed, time limit, and three entity
 creation functions to keep configuration and game rules out of the parser:
@@ -108,13 +111,23 @@ the file path to the error. Unreadable files retain their I/O cause.
 The loader returns a playable world only after validation and entity
 placement succeed.
 
-Loader tests use production `NormalEnemy` and `Hades` constructors and
-a dormant test tile until M-03 supplies `LavaTile`. M-05 supplies
-`GameConfig`, patrol paths, and the Patrol/Chase split. C-09 connects
-the loader to `app/GameFactory` and replaces the MVP-0 `StandInMap`.
+## CLI and desktop integration
 
-## CLI integration
+`GameFactory` loads this map through `MapLoader` on CLI startup, Restart,
+and Main Menu. The CLI reports a failed rule and the file path and exits
+with status 1. The distribution includes editable map and key binding
+files under `config/`. A file under the current working directory's
+`config/` takes priority over the corresponding packaged file.
 
-`GameFactory` loads the file through `MapLoader` at startup, Restart, and Main Menu. The application distribution includes editable maps and key bindings under `config/`. Files in the working directory's `config/` take priority over packaged defaults. An invalid file reports its path and validation rule and exits with status 1.
+Desktop **Start Game** loads [Red Mountain](red-mountain.txt). **Map Maker**
+validates and previews custom layouts using the same map rules.
 
-The shipped layout uses production Patrol Enemies, Hades, and Lava Tiles. A Patrol Enemy uses its spawn and a free adjacent tile when available. M-05 supplies configurable patrol paths and the Patrol/Chase split.
+The map defines player one's spawn. Co-op places player two on a free tile
+near that spawn after loading. Restart reuses the current map and player
+count. A map validation error on Start Game appears in the lobby.
+
+The game loads production `NormalEnemy`, `Hades`, and `LavaTile` entities
+from the loaded map. Lava follows a 3-second dormant phase,
+a 1-second warning, and a 1-second eruption. Each Normal Enemy patrols
+its spawn and a free adjacent tile when available. M-05
+supplies `GameConfig`, patrol paths, and the Patrol/Chase split.

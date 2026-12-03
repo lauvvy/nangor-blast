@@ -136,6 +136,23 @@ class PlayerSystemTest {
     }
 
     @Test
+    void aHeldDirectionWaitsAFullStepIntervalAfterIdling() {
+        GameWorld world = world("P.......");
+        for (int i = 0; i < 10; i++) {
+            tick(world);
+        }
+        tick(world, Action.MOVE_RIGHT);
+        Command repeated = new Command(0, Action.MOVE_RIGHT, true);
+        for (int i = 0; i < 4; i++) {
+            system.handle(world, repeated);
+            tick(world);
+            assertEquals(1, at(world).col());
+        }
+        system.handle(world, repeated);
+        assertEquals(2, at(world).col());
+    }
+
+    @Test
     void aHeldUpdateDoesNotLeaveABufferedStep() {
         GameWorld world = world("P.......");
         Command repeated = new Command(0, Action.MOVE_RIGHT, true);

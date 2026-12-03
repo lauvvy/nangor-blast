@@ -87,7 +87,7 @@ class GameFlowTest {
 
         assertTrue(text.contains("Beat 5 enemies and Hades"), "the goal is missing: " + text);
         List<Action> controls = List.of(Action.MOVE_UP, Action.MOVE_DOWN, Action.MOVE_LEFT, Action.MOVE_RIGHT,
-                Action.PLACE_BOMB, Action.SELECT_NORMAL, Action.SELECT_PUMPED, Action.SELECT_REMOTE, 
+                Action.PLACE_BOMB, Action.SELECT_NORMAL, Action.SELECT_PUMPED, Action.SELECT_REMOTE,
                 Action.DETONATE, Action.KICK, Action.PAUSE, Action.CONFIRM, Action.BACK,
                 Action.CHOICE_1, Action.CHOICE_2, Action.CHOICE_3);
         for (Action control : controls) {
@@ -185,7 +185,7 @@ class GameFlowTest {
         world.setState(GameState.LOSE);
         flow.afterTick(world, DT);
 
-        assertEquals(List.of("Final score  450", "Defeated 5 of 6", "Lives lost 2   Time left 120 s"), 
+        assertEquals(List.of("Final score  450", "Defeated 5 of 6", "Lives lost 2   Time left 120 s"),
                 flow.panel().lines());
     }
 

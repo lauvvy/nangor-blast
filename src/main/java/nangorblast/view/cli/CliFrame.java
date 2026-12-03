@@ -14,14 +14,16 @@ import nangorblast.view.WorldSnapshot.Sprite;
  * the renderer can diff two frames and tests can read cells directly.
  *
  * <p>Layout: row 0 is the HUD, row 1 is empty, the map starts at row 2 with each tile two
- * characters wide, and the message line is the row below the map. An open menu is a boxed
- * panel centered over the map, which stays visible and dimmed around it.
+ * characters wide. An open menu is a boxed panel over the dimmed map. A longer menu can
+ * extend below the map, and the last screen row holds its message.
  */
 final class CliFrame {
 
     static final int MIN_COLS = 48;
     static final int MAP_TOP = 2;
     static final int LOW_TIME_SECONDS = 30;
+    private static final int PANEL_MARGIN = 2;
+    private static final int PANEL_TEXT_PADDING = 2;
 
     static final int BACKGROUND = 0x1A1210;
     static final int TEXT = 0xF5EDE6;
@@ -79,11 +81,22 @@ final class CliFrame {
     }
 
     static int rowsFor(WorldSnapshot snapshot) {
-        return MAP_TOP + snapshot.height() + 1;
+        int mapRows = MAP_TOP + snapshot.height() + 1;
+        Panel panel = snapshot.panel();
+        return panel == null ? mapRows : Math.max(mapRows, panelHeight(panel) + 2);
     }
 
     static int colsFor(WorldSnapshot snapshot) {
-        return Math.max(MIN_COLS, snapshot.width() * 2);
+        int mapCols = Math.max(MIN_COLS, snapshot.width() * 2);
+        Panel panel = snapshot.panel();
+        if (panel == null) {
+            return mapCols;
+        }
+        int prefix = 4 + Integer.toString(panel.items().size()).length();
+        int textWidth = panel.lines().stream().mapToInt(String::length).max().orElse(0);
+        int itemWidth = panel.items().stream().mapToInt(String::length).max().orElse(0) + prefix;
+        int innerWidth = Math.max(panel.title().length(), Math.max(textWidth, itemWidth));
+        return Math.max(mapCols, innerWidth + 2 * (PANEL_MARGIN + PANEL_TEXT_PADDING));
     }
 
     static CliFrame compose(WorldSnapshot snapshot) {
@@ -92,10 +105,14 @@ final class CliFrame {
         frame.drawMap(snapshot);
         Panel panel = snapshot.panel();
         if (panel != null) {
-            frame.drawPanel(panel, MAP_TOP + snapshot.height() - 1);
-            frame.put(MAP_TOP + snapshot.height(), 0, panel.message(), ERROR);
+            frame.drawPanel(panel, frame.rows() - 2);
+            frame.put(frame.rows() - 1, 0, panel.message(), ERROR);
         }
         return frame;
+    }
+
+    private static int panelHeight(Panel panel) {
+        return 3 + panel.lines().size() + panel.items().size();
     }
 
     private void drawHud(WorldSnapshot.Hud hud) {
@@ -143,11 +160,11 @@ final class CliFrame {
      * title, the text lines, then the items numbered from 1 with {@code >} on the selected one.
      */
     private void drawPanel(Panel panel, int lastRow) {
-        int left = 2;
+        int left = PANEL_MARGIN;
         int width = cols() - 2 * left;
-        int height = 3 + panel.lines().size() + panel.items().size();
-        int top = Math.max(1, 1 + (lastRow - height + 1) / 2);
-        for (int row = top; row < top + height && row <= lastRow; row++) {
+        int height = panelHeight(panel);
+        int top = 1 + (lastRow - height + 1) / 2;
+        for (int row = top; row < top + height; row++) {
             boolean edge = row == top || row == top + height - 1;
             for (int col = left; col < left + width; col++) {
                 boolean side = col == left || col == left + width - 1;
@@ -156,20 +173,14 @@ final class CliFrame {
             }
         }
         int row = top + 1;
-        putClipped(row++, left + (width - panel.title().length()) / 2, panel.title(), TEXT, lastRow);
+        put(row++, left + (width - panel.title().length()) / 2, panel.title(), TEXT);
         for (String line : panel.lines()) {
-            putClipped(row++, left + 2, line, TEXT, lastRow);
+            put(row++, left + PANEL_TEXT_PADDING, line, TEXT);
         }
         for (int i = 0; i < panel.items().size(); i++) {
             boolean chosen = i == panel.selected();
             String item = (chosen ? "> " : "  ") + (i + 1) + ". " + panel.items().get(i);
-            putClipped(row++, left + 2, item, chosen ? TEXT : SECONDARY_TEXT, lastRow);
-        }
-    }
-
-    private void putClipped(int row, int col, String text, int fg, int lastRow) {
-        if (row <= lastRow) {
-            put(row, col, text.substring(0, Math.min(text.length(), cols() - 3 - col)), fg);
+            put(row++, left + PANEL_TEXT_PADDING, item, chosen ? TEXT : SECONDARY_TEXT);
         }
     }
 

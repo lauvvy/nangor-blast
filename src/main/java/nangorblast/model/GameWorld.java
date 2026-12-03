@@ -29,10 +29,10 @@ public final class GameWorld {
 
     private final GameMap map;
     private final Player player;
-    private final List<Player> players = new ArrayList<>();
     private final Random random;
     private final EventBus bus = new EventBus();
     private final List<Entity> entities = new ArrayList<>();
+    private final List<Player> players = new ArrayList<>();
     private final Map<Object, Set<Position>> warnings = new HashMap<>();
     private int score;
     private double timeLeft;
@@ -80,41 +80,38 @@ public final class GameWorld {
                 && position.row() >= 0 && position.row() < height();
     }
 
-    /** The first player. In a one-player game, the only one. */
     public Player player() {
         return player;
     }
 
-    /** Every player, first player first, including those out of lives (B04). */
+    /** Every player in index order, including players who are out of lives. */
     public List<Player> players() {
         return List.copyOf(players);
     }
 
-    /** The player with {@code index}, if this game has one. */
     public Optional<Player> player(int index) {
         return index >= 0 && index < players.size() ? Optional.of(players.get(index)) : Optional.empty();
     }
 
-    /** B04: adds the next player. Its {@code playerIndex} must be the number of players so far. */
+    /** Registers the next player in the game, using consecutive player indices. */
     public void addPlayer(Player next) {
-        if (next.playerIndex() != players.size()) {
-            throw new IllegalArgumentException("Expected player index " + players.size() + ", got "
-                    + next.playerIndex());
+        int nextIndex = players.size();
+        if (next.playerIndex() != nextIndex) {
+            throw new IllegalArgumentException("Expected player index " + nextIndex + ", got " + next.playerIndex());
         }
         add(next);
         players.add(next);
     }
 
-    /** The living player closest to {@code from} by tile distance, for enemies to face and chase. */
+    /** Finds the nearest active player with lives, falling back to the first player. */
     public Player closestLivingPlayer(Position from) {
         Player closest = player;
-        int best = Integer.MAX_VALUE;
+        int bestDistance = Integer.MAX_VALUE;
         for (Player candidate : players) {
-            int distance = Math.abs(candidate.position().col() - from.col())
-                    + Math.abs(candidate.position().row() - from.row());
-            if (candidate.isAlive() && candidate.isActive() && distance < best) {
+            int distance = candidate.position().manhattanDistance(from);
+            if (candidate.isAlive() && candidate.isActive() && distance < bestDistance) {
                 closest = candidate;
-                best = distance;
+                bestDistance = distance;
             }
         }
         return closest;
@@ -195,6 +192,17 @@ public final class GameWorld {
         Set<Position> all = new HashSet<>();
         warnings.values().forEach(all::addAll);
         return all;
+    }
+
+    /** Warning tiles owned by the given source type, even when several sources share a tile. */
+    public Set<Position> warningTilesFrom(Class<?> sourceType) {
+        Set<Position> tiles = new HashSet<>();
+        warnings.forEach((source, positions) -> {
+            if (sourceType.isInstance(source)) {
+                tiles.addAll(positions);
+            }
+        });
+        return tiles;
     }
 
     // --- Score, timer, state ---

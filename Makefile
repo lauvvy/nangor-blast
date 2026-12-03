@@ -9,7 +9,7 @@ endif
 # the program a real terminal, which the game needs for raw key input.
 RUN_CP := "build/install/nangor-blast/lib/*"
 
-.PHONY: build run run-2p map-maker run-map spike test clean
+.PHONY: build run run-2p run-gui map-maker run-map spike test clean
 
 # Bonus B03. Example: make map-maker MAP=config/maps/my-map.txt, then make run-map MAP=config/maps/my-map.txt
 MAP ?= config/maps/custom.txt
@@ -25,6 +25,9 @@ run:
 run-2p:
 	$(GRADLEW) installDist
 	java -cp $(RUN_CP) nangorblast.app.Main --players 2
+
+run-gui:
+	$(GRADLEW) runGui
 
 map-maker:
 	$(GRADLEW) installDist

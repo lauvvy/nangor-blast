@@ -12,12 +12,19 @@ import nangorblast.core.Position;
  * by the render thread. Renderers draw only from this; they never see the model.
  */
 public record WorldSnapshot(int width, int height, List<Sprite> sprites, Set<Position> warnings,
-                            Hud hud, GameState state, Panel panel) {
+                            Hud hud, GameState state, Panel panel, Set<Position> bossWarnings) {
 
     /** @param panel the open menu, or {@code null} while playing */
     public WorldSnapshot {
         sprites = List.copyOf(sprites);
         warnings = Set.copyOf(warnings);
+        bossWarnings = Set.copyOf(bossWarnings);
+    }
+
+    /** A manually assembled snapshot whose warnings are all boss attacks. */
+    public WorldSnapshot(int width, int height, List<Sprite> sprites, Set<Position> warnings, Hud hud,
+                         GameState state, Panel panel) {
+        this(width, height, sprites, warnings, hud, state, panel, warnings);
     }
 
     /** A snapshot with no menu open. */
@@ -26,11 +33,14 @@ public record WorldSnapshot(int width, int height, List<Sprite> sprites, Set<Pos
     }
 
     public WorldSnapshot withPanel(Panel newPanel) {
-        return new WorldSnapshot(width, height, sprites, warnings, hud, state, newPanel);
+        return new WorldSnapshot(width, height, sprites, warnings, hud, state, newPanel, bossWarnings);
     }
 
-    /** One entity to draw. */
-    public record Sprite(long id, EntityKind kind, Position position) {
+    /** One entity to draw. A positive step interval is a movement animation hint. */
+    public record Sprite(long id, EntityKind kind, Position position, float stepSeconds) {
+        public Sprite(long id, EntityKind kind, Position position) {
+            this(id, kind, position, 0);
+        }
     }
 
     /**
@@ -48,16 +58,16 @@ public record WorldSnapshot(int width, int height, List<Sprite> sprites, Set<Pos
         }
     }
 
-    /**
-     * The HUD line, and the first player's state that changes how that player is drawn.
-     * {@code secondLives} is the second player's lives in a two-player game (B04), or -1.
-     */
+    /** HUD values and appearance flags. A negative secondLives means player two is absent. */
     public record Hud(int lives, int score, int secondsLeft, BombType selectedBomb, boolean invulnerable,
-                      int secondLives) {
-
-        /** A one-player HUD. */
+                      int secondLives, boolean secondInvulnerable) {
         public Hud(int lives, int score, int secondsLeft, BombType selectedBomb, boolean invulnerable) {
             this(lives, score, secondsLeft, selectedBomb, invulnerable, -1);
+        }
+
+        public Hud(int lives, int score, int secondsLeft, BombType selectedBomb, boolean invulnerable,
+                   int secondLives) {
+            this(lives, score, secondsLeft, selectedBomb, invulnerable, secondLives, false);
         }
     }
 }

@@ -40,11 +40,22 @@ final class RedMountainWorld {
         }
     }
 
-    static GameWorld loadCustom(Path file) {
+    static GameWorld loadCustom(Path map) {
+        return menu(customLoader().load(map, new Random()));
+    }
+
+    static GameWorld preview(String name, List<String> rows) {
+        return menu(customLoader().parse(name, rows, new Random()));
+    }
+
+    private static MapLoader customLoader() {
         EntityFactory entities = new EntityFactory(GameFactory.PLAYER_SPEED,
                 position -> new NormalEnemy(position, new ChaseBehavior(new PatrolBehavior(List.of(position)))),
                 Hades::new, LavaTile::new);
-        GameWorld world = new MapLoader(entities, GameFactory.TIME_LIMIT).load(file);
+        return new MapLoader(entities, GameFactory.TIME_LIMIT);
+    }
+
+    private static GameWorld menu(GameWorld world) {
         world.setState(GameState.MENU);
         return world;
     }

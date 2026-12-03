@@ -107,9 +107,9 @@ public final class PlayerSystem implements CommandHandler, GameSystem {
     }
 
     private void update(GameWorld world, Player player, Stepper s, double dt) {
-        // Keeping at most one tick of credit lets speeds that are not a whole number of
-        // ticks average out exactly, without an idle player banking extra steps.
-        s.cooldown = Math.max(s.cooldown - dt, -dt);
+        // Keep fractional tick credit for consecutive steps. Once a player has
+        // been ready for a full tick, a new step starts a fresh interval.
+        s.cooldown = s.cooldown > EPSILON ? s.cooldown - dt : 0;
         if (s.buffered == null) {
             return;
         }

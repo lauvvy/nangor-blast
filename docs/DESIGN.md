@@ -8,7 +8,86 @@ These values are a first proposal by the team lead. Change this file first, then
 
 Red Mountain is a volcanic mining area: dark rock, with orange, yellow, and red for anything that can hurt the player. Deeper is the only cool color on the map, so the player is always easy to find.
 
-Until `G-01` the GUI draws flat colored tiles with the glyph on top. Sprite art is decided when GUI work starts.
+The desktop view presents the arenas as low-poly volcanic quarries.
+Beveled slate tiles mark the walkable grid. Broad violet rock blocks show
+small mineral chips, while golden crates have raised braces and scatter
+fragments when destroyed. Crystal clusters frame the outside
+corners, with small glints that rise and shrink at different intervals.
+Lava pools show irregular hot seams and bubbles that swell, burst, and
+send up sparks. Each pool uses its own timing.
+The mine exit has a violet lamp when locked and a green lamp when open.
+A fixed perspective camera faces the arena from the front and looks down
+over the paths and hazards.
+
+Deeper wears a softly curved hardhat, a wide visor with two lights, fitted coveralls,
+and soled boots. His arms and boots swing on alternating steps, and his body leans into each move
+and squashes as he plants his feet. He breathes gently while idle. Newly
+placed bombs bounce and settle on their tiles. These poses use the GUI
+animation clock and the current tile from each world snapshot.
+
+The motion reference is the [official Stumble Guys Steam trailer](https://www.youtube.com/watch?v=pqXx6V7XSiM).
+Deeper's model and animations are built in code for Nangor Blast.
+
+### Desktop lobby
+
+The desktop lobby pairs an animated Deeper preview with Start Game,
+Customize, Audio, Mode, How to Play, and Exit. Buttons respond with a short
+bounce when activated. Start Game opens Red Mountain. Mode switches
+between Solo and local Co-op. The wardrobe has separate Skin, Color, Outfit, and
+Helmet tabs. Skin selects a solid finish, stripes, or a mosaic pattern.
+Color uses a draggable hue strip and saturation/value palette. Enter
+applies the six-digit HEX code typed or pasted into the text field. Miner,
+Surveyor, and Guard outfits have distinct equipment silhouettes. Drag
+the preview sideways to inspect the character from every angle.
+Changes apply live and save for the next launch. In local Co-op, each
+player can customize and save a separate appearance. Arrow keys or Tab
+change focus, Enter activates a control, and Esc or Backspace returns
+from the wardrobe.
+
+The menu and character panels have a beveled face and a shaded base.
+Deeper stands on a stepped podium with a cyan light around its top rim.
+The suit has a capsule silhouette and smooth, curved arms. The black
+face plate sits inside a rounded bezel.
+
+The turquoise and coral 3D title uses original artwork generated with
+built-in ImageGen. [Nangor Blast wordmark](../src/gui/resources/art/nangor-blast-wordmark.png)
+
+> Create an original 3D arcade game title wordmark. The exact and only words are NANGOR BLAST, stacked with NANGOR above BLAST. Spell N A N G O R and B L A S T exactly. Use chunky 3D display letters with softly beveled edges, clearly visible dimensional colored extrusion down-right, a few individually tilted letters, and a gentle playful bounce in the baseline. Give NANGOR a bright turquoise-mint face and BLAST a warm coral-peach face. Use deep indigo-violet extrusion with soft studio side lighting and small cream highlights. Soft toy-like satin finish, legible letterforms, lively and handmade without looking like inflated balloons. Clean silhouette, compact wide 2:1 composition, fill the image with a small safety margin. Genuine transparent alpha around all lettering. No characters, panels, scenery, extra words, existing logos, or watermark.
+
+### Backdrop artwork
+
+The desktop window has a moonlit volcanic landscape with animated lava
+highlights and drifting embers. The backdrop covers the window while
+preserving the illustration's aspect ratio. Tall windows frame the volcano
+and the waterfalls on its side. Generated with built-in
+ImageGen. [Red Mountain backdrop](../src/gui/resources/art/red-mountain-backdrop.png)
+
+> Create a wide landscape background plate for an original stylized 3D arcade game set in the Red Mountain volcanic quarry. Show a moonlit basin seen from above, with chunky, rounded, low-poly basalt cliffs stepping in from the left and right, distant violet peaks, soft purple mist, a few amethyst outcrops at the edges, and warm orange lava streams tracing the outskirts. Keep the center and lower middle broad, dark, and low-contrast for a separate 3D game board. Keep the upper center calm for a HUD. Put the most interesting shapes and lantern-like lava glow in the outer margins and corners, with enough depth and color to make the window feel inhabited. Render clean toy-like bevels, rich indigo and mauve layers, and restrained peach highlights. Landscape framing, approximately 16:10. Background scenery only. No game board, tiles, characters, text, symbols, logos, or UI.
+
+### Desktop HUD
+
+Three filled hearts show starting lives. Losing a life leaves an outline,
+and a Heart power-up can add more filled hearts up to five. In Co-op,
+P1 and P2 have separate rows.
+
+### Desktop audio
+
+Quarry Lights loops in the lobby, wardrobe, and How to Play. Ember Run
+loops during a match and fades to a lower level in the pause and results
+menus. The desktop plays short cues for menu selections, footsteps, bomb
+placement, kicks, explosions, power-ups, Hades warnings, and lava warnings
+and eruptions. A blast plays once when a group of new explosion tiles appears.
+Losing a life plays a hit cue, and using up the last life plays a separate
+player-down cue in either Solo or Co-op. Game Over and victory each play a
+distinct jingle once, including when bomb damage or lava ends the round.
+
+The lobby and pause menu open the same Audio Settings panel. Music and
+SFX each have a saved level from 0 to 100. Setting a level to 0 immediately
+mutes music or stops sound effects in that category.
+
+The original music and effects are shipped as WAV files in
+[`src/gui/resources/audio`](../src/gui/resources/audio). To regenerate
+them, run `node tools/render-desktop-audio.mjs` from the repository root.
 
 ## Glyphs and colors
 
@@ -48,6 +127,18 @@ Other colors: background `#1A1210`, text `#F5EDE6`, secondary text `#B8A79C`, er
 
 The terminal uses the nearest color it supports. Every state also has its own glyph or brightness, so the game stays readable when a terminal shows few colors.
 
+The 3D quarry has a dark stone base (`#292640`), a violet stratum
+(`#764D8B`), a cyan frame (`#83BCD8`), and slate-blue floor variants
+(`#4C6898`, `#5270A0`, `#5677A9`). Lavender walls rise above the grid
+and cast soft contact shadows, as do crates and moving entities. Crates use
+`#D4843E` with dark straps and brass studs, and the corner crystals use
+`#B85BB4` and `#F987BD` with pale pink glints (`#F8BAE8`).
+The exit lamps use `#C1A6E5` and `#76E0A0`.
+Lava has a dark rim (`#642E48`) with red dormant pools
+(`#C74A48`, `#FF9950`, `#FFB65E`), amber warning pools
+(`#F28A35`, `#FFD85B`), and bright erupting pools
+(`#FF5632`, `#FFE080`).
+
 ## Draw priority
 
 Each tile shows one thing. When several are on the same tile, the highest in this list is drawn:
@@ -74,9 +165,9 @@ Each tile shows one thing. When several are on the same tile, the highest in thi
 ## Size and scaling
 
 - **Terminal** — each tile is two characters wide, so tiles look square. The game needs at least 48 columns by 13 rows. A smaller terminal shows a message asking to enlarge it. The screen is redrawn when the terminal is resized.
-- **GUI** — the game is drawn on a fixed virtual screen. A tile is 48 units, which makes the map 672 × 480, with the HUD above it and the message line below. A fit viewport scales that screen to the window and keeps its proportions, so the whole map is always visible and leftover space becomes bars in the background color. The HUD and menus are laid out with Scene2D tables, never fixed positions.
-- **GUI text** — at least 18 pixels for body text and 20 pixels for the HUD at the reference size. Fonts are generated at the needed size from one open-license monospace font file in `assets/`. libGDX's built-in bitmap font is not used, because it blurs when scaled.
-- **GUI sprites** — one sprite per row in the glyph tables, 48 × 48 pixels, packed into one texture atlas in `assets/`. Until the sprites exist, `G-01` draws flat colored tiles.
+- **GUI** — each tile spans one world unit on the X/Z plane. The camera adjusts its distance to fit the full arena, including the wall tops and base, inside the available viewport. Scene2D tables reserve a top band for the HUD. The lobby and wardrobe use side-by-side panels in wide windows and stack them in tall windows. Pause, How to Play, and the results use a centered panel on a dimmed stage.
+- **GUI text** — FreeType generates the body, HUD, and heading sizes from JetBrains Mono Regular and Bold in `src/gui/resources/fonts/`. The bundled SIL Open Font License covers both files.
+- **GUI models** — low-poly geometry uses the color palette above. Player movement interpolates between tile centers over the full step interval with a gentle lift. Enemies ease between adjacent tile centers. An explosion grows into a gold cross and shrinks as its embers rise. A boss warning uses a yellow outline and a rising marker. Dormant lava stays low with pulsing cracks, warning lava turns amber with a marker, and erupting lava adds a raised orange plume. The effects freeze on pause and use the states published by the engine.
 
 ## Menus
 

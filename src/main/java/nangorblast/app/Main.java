@@ -168,7 +168,7 @@ public final class Main {
     private static Outcome session(Terminal terminal, KeyBindings bindings, GameWorld world,
                                    BlockingQueue<Outcome> outcomes) throws InterruptedException {
         BlockingQueue<Command> commands = new LinkedBlockingQueue<>();
-        GameFlow flow = new GameFlow(bindings::label, outcomes::offer);
+        GameFlow flow = new GameFlow(bindings, outcomes::offer, true);
         GameLoop loop = GameFactory.newLoop(world, commands, flow);
         RenderLoop render = new RenderLoop(loop::snapshot, new CliRenderer(terminal), FRAMES_PER_SECOND);
         try (GameSession session = new GameSession(loop, new CliInput(terminal, bindings), render, commands)) {
