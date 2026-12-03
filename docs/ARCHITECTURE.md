@@ -537,8 +537,6 @@ Task dependencies remain unchanged. Areli owns the map, environment, configurati
 | G-02 | GUI key input | B01 | G-01 | 24 Nov | Every action available in the CLI works in the GUI through the same `Command` objects, and two keys held together are both read. |
 | G-03 | GUI menu, HUD, pause, and game over screens | B01 | G-01, C-07 | 27 Nov | The full flow from menu to WIN or LOSE can be played without the terminal. Menus and the HUD are laid out with Scene2D tables, not fixed positions. |
 | G-04 | Sprites and animation for movement, explosions, warnings, and lava states | B01 | G-01 | 1 Dec | A step between tiles is drawn smoothly. Explosion, warning, and the three lava states are each distinguishable at a glance. The game holds 20 ticks per second. |
-| G-05 | Customize Character | B01 | G-03, G-04 | — | Players select a skin, color, outfit, and helmet in the lobby. The color palette and HEX input update a 360° preview. The chosen look applies in the arena and is restored on the next launch. |
-| G-06 | Audio | B01 | G-03 | — | Background music loops in the lobby and arena. Gameplay events play distinct sound effects. Audio Settings opens from the lobby and pause menu, sets Music and SFX independently from 1 to 100, and restores both levels on launch. |
 
 ### Other bonuses
 
@@ -549,3 +547,5 @@ Task dependencies remain unchanged. Areli owns the map, environment, configurati
 | X-03 | Map Maker with validation, save, and load | Areli | B03 | M-02 | 1 Dec | A map made in the editor is saved to `config/maps/`, passes `MapValidator`, and can be loaded and played. An invalid map is refused with the rule named. |
 | X-04 | Local Multiplayer, two-player co-op | Marshall | B04 | C-06, B-07 | 1 Dec | Two players with separate key bindings share the map, score, and timer. The eight rules in B04 each have a test or a recorded manual check. Both players moving at the same time is verified in the GUI. The terminal's limit is stated in How to Play. See PRD open question 12. |
 | X-05 | Creativity feature | Ilham | BXX | — | 1 Dec | **Pending.** The team picks the feature by 20 Nov and replaces this row with real criteria. |
+| G-05 | Customize Character | Laura | B01 | G-03, G-04 | — | Players select a skin, color, outfit, and helmet in the lobby. The color palette and HEX input update a 360° preview. The chosen look applies in the arena and is restored on the next launch. |
+| G-06 | Audio | Laura | B01 | G-03 | — | Background music loops in the lobby and arena. Gameplay events play distinct sound effects. Audio Settings opens from the lobby and pause menu, sets Music and SFX independently from 1 to 100, and restores both levels on launch. |
