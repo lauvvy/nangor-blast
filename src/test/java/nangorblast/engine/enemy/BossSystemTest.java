@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import nangorblast.TestWorlds;
+import nangorblast.core.EnemyDefeated;
 import nangorblast.core.Position;
 import nangorblast.model.Damage;
 import nangorblast.model.DamageSource;
@@ -141,6 +142,60 @@ class BossSystemTest {
     }
 
     @Test
+    void defeatedBossPublishesOneDefeatEvent() {
+        GameWorld world = TestWorlds.fromAscii("P.......");
+        TestBoss boss = addBoss(world, new FakeAttack("designated", 1.0, true));
+        BossSystem system = new BossSystem();
+        List<EnemyDefeated> events = new ArrayList<>();
+        world.bus().subscribe(EnemyDefeated.class, events::add);
+
+        reachCooldownAfterAnAttack(system, world, boss);
+        assertTrue(boss.isVulnerable());
+
+        for (int hit = 0; hit < 4; hit++) {
+            Damage damage = new Damage(2, Damage.newActivationId(), DamageSource.EXPLOSION);
+            assertTrue(boss.takeDamage(damage));
+        }
+        assertEquals(0, boss.health());
+
+        system.update(world, DT);
+        assertFalse(boss.isActive());
+        assertEquals(1, events.size());
+
+        system.update(world, DT);
+        assertEquals(1, events.size());
+
+        EnemyDefeated event = events.get(0);
+        assertTrue(event.boss());
+        assertEquals(500, event.scoreValue());
+    }
+
+    @Test
+    void activeAttackCostsOneLifePerActivation() {
+        GameWorld world = TestWorlds.fromAscii("P.......");
+        TestBoss boss = addBoss(world, new FakeAttack("fake", 2.0, false));
+        BossSystem system = new BossSystem();
+        int initialLives = world.player().lives();
+
+        world.player().moveTo(new Position(3, 0));
+        secondsUntil(system, world, boss, BossAttackState.WARNING);
+        run(system, world, 10);
+        assertEquals(initialLives, world.player().lives());
+
+        secondsUntil(system, world, boss, BossAttackState.ACTIVE);
+        run(system, world, 1);
+        assertEquals(initialLives - 1, world.player().lives());
+
+        for (int i = 0; i < 32; i++) {
+            world.player().tickInvulnerability(DT);
+            system.update(world, DT);
+        }
+
+        assertEquals(BossAttackState.ACTIVE, boss.state());
+        assertEquals(initialLives - 1, world.player().lives());
+    }
+
+    @Test
     void neverRepeatAnAttackWhenAnotherIsUsable() {
         GameWorld world = TestWorlds.fromAscii("P.......");
         TestBoss boss = addBoss(world, new FakeAttack("a", 0.5, false), new FakeAttack("b", 0.5, false));
@@ -171,6 +226,24 @@ class BossSystemTest {
         secondsUntil(system, world, boss, BossAttackState.WARNING);
 
         assertEquals(Set.of(new Position(4, 0)), boss.tiles());
+    }
+
+    @Test
+    void skipHeavyPunchWhenTheFirstTileIsBlocked() {
+        GameWorld world = TestWorlds.fromAscii("P...#..");
+        AttackPattern spin = new SpinAttack();
+        TestBoss boss = addBoss(world, new HeavyPunch(), spin);
+        BossSystem system = new BossSystem();
+
+        for (int attack = 0; attack < 2; attack++) {
+            secondsUntil(system, world, boss, BossAttackState.WARNING);
+            assertEquals(BossAttackState.WARNING, boss.state());
+            assertEquals(spin, boss.currentPattern());
+            assertFalse(world.warningTiles().isEmpty());
+
+            secondsUntil(system, world, boss, BossAttackState.ACTIVE);
+            secondsUntil(system, world, boss, BossAttackState.COOLDOWN);
+        }
     }
 
     @Test

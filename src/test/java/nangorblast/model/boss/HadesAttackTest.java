@@ -122,6 +122,23 @@ class HadesAttackTest {
     }
 
     @Test
+    void beamStopsAtBlockBeforeReachingPlayer() {
+        GameWorld world = TestWorlds.fromAscii("P..#....");
+        Hades hades = new Hades(new Position(5, 0));
+        world.add(hades);
+        hades.face(Direction.LEFT);
+
+        Set<Position> tiles = new BeamAttack().tiles(hades, world, BossPhase.PHASE_ONE);
+
+        assertTrue(tiles.contains(new Position(4, 0)),
+                "Petak sebelum blok harus terkena Beam");
+        assertFalse(tiles.contains(new Position(3, 0)),
+                "Petak blok harus menghentikan Beam");
+        assertFalse(tiles.contains(world.player().position()),
+                "Pemain di balik blok harus terlindungi");
+    }
+
+    @Test
     void hadesIsVulnerableOnlyAfterHeavyPunchAndSpinAttack() {
         assertTrue(new HeavyPunch().grantsVulnerability());
         assertTrue(new SpinAttack().grantsVulnerability());
@@ -195,15 +212,15 @@ class HadesAttackTest {
     }
 
     @Test
-    void beamPhaseTwoHitsThreeAdjacentRowsOrColumns() {
+    void beamPhaseTwoHitsTwoAdjacentRowsOrColumns() {
         GameWorld world = worldWithPlayerAt(2, 7);
         Hades hades = hadesIn(world);
         AttackPattern beam = new BeamAttack();
 
         hades.face(Direction.LEFT);
-        assertEquals(rect(0, 10, 6, 8), beam.tiles(hades, world, BossPhase.PHASE_TWO));
+        assertEquals(rect(0, 10, 7, 8), beam.tiles(hades, world, BossPhase.PHASE_TWO));
         hades.face(Direction.UP);
-        assertEquals(rect(1, 3, 0, 10), beam.tiles(hades, world, BossPhase.PHASE_TWO));
+        assertEquals(rect(2, 3, 0, 10), beam.tiles(hades, world, BossPhase.PHASE_TWO));
         assertEquals(1.0, beam.duration(BossPhase.PHASE_TWO), 1e-9);
     }
 }

@@ -13,10 +13,12 @@ import org.junit.jupiter.api.Test;
 import nangorblast.TestWorlds;
 import nangorblast.core.EnemyDefeated;
 import nangorblast.core.Position;
+import nangorblast.engine.bomb.ExplosionSystem;
 import nangorblast.model.Damage;
 import nangorblast.model.DamageSource;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
+import nangorblast.model.bomb.NormalBomb;
 import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.enemy.PatrolBehavior;
 
@@ -128,4 +130,34 @@ class EnemySystemTest {
         assertEquals(NormalEnemy.SCORE_VALUE, events.get(0).scoreValue());
         assertFalse(events.get(0).boss());
     }
+
+    @Test
+    void normalBombDefeatsEnemyAndPublishesOneEvent() {
+        GameWorld world = TestWorlds.fromAscii("P.......");
+        Position enemyTile = new Position(3, 0);
+        NormalEnemy enemy = new NormalEnemy(
+                enemyTile, new PatrolBehavior(List.of(enemyTile)));
+        world.add(enemy);
+
+        List<EnemyDefeated> events = new ArrayList<>();
+        world.bus().subscribe(EnemyDefeated.class, events::add);
+
+        NormalBomb bomb = new NormalBomb(new Position(2, 0), world.player());
+        world.add(bomb);
+        world.player().bombPlaced();
+        bomb.trigger();
+
+        new ExplosionSystem().update(world, DT);
+        assertEquals(0, enemy.health());
+
+        EnemySystem system = new EnemySystem();
+        system.update(world, DT);
+        system.update(world, DT);
+
+        assertFalse(enemy.isActive());
+        assertEquals(1, events.size());
+        assertEquals(enemyTile, events.get(0).position());
+        assertEquals(100, events.get(0).scoreValue());
+        assertFalse(events.get(0).boss());
+}
 }

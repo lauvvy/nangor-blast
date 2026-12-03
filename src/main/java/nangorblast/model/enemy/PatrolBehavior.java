@@ -14,6 +14,10 @@ public final class PatrolBehavior implements MovementBehavior {
         this.path = List.copyOf(path);
     }
 
+    boolean contains(Position tile) {
+        return path.contains(tile);
+    }
+
     @Override
     public Position nextTile(Enemy enemy) {
         int index = path.indexOf(enemy.position());

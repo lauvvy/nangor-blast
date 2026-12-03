@@ -41,15 +41,25 @@ class ChaseBehaviorTest {
     }
 
     @Test 
-    void leaveChaseBeyondThreeTiles() {
+    void returnToPatrolRouteWhenPlayerLeavesDetectionRange() {
         GameWorld world = TestWorlds.fromAscii("P.......");
-        Position at = new Position(3, 0);
-        ChaseBehavior chase = new ChaseBehavior(new PatrolBehavior(List.of(at)));
-        NormalEnemy enemy = new NormalEnemy(at, chase);
+        Position patrolTile = new Position(3, 0);
+        ChaseBehavior chase = new ChaseBehavior(new PatrolBehavior(List.of(patrolTile)));
+        NormalEnemy enemy = new NormalEnemy(patrolTile, chase);
         world.add(enemy);
+        EnemySystem system = new EnemySystem();
 
-        chase.update(enemy, world, DT);
+        system.update(world, DT);
         assertEquals(ChaseState.CHASE, chase.state());
+        assertEquals(new Position(2, 0), enemy.position());
+
+        world.player().moveTo(new Position(7, 0));
+        for (int i = 0; i < 20; i++) {
+            system.update(world, DT);
+        }
+
+        assertEquals(ChaseState.PATROL, chase.state());
+        assertEquals(patrolTile, enemy.position());
     }
 
     @Test 

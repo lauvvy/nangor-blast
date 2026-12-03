@@ -301,7 +301,7 @@ As built in `B-07`:
 - `model/powerup/PowerUpType` holds the five types of F06.2, each with its `EntityKind` and its effect, which calls the capped mutator on `Player`. `model/powerup/PowerUp` is a walkable, non-`Damageable` entity; `applyTo(Player)` gives the effect once and deactivates it.
 - `ExplosionSystem` calls `PowerUpSystem.dropFrom(world, tile)` for each Destructible Block it destroys. It rolls `world.random()`: below 0.30 it drops one type chosen uniformly. If the destroyed block was the last Destructible Block, the player has not unlocked the Remote Detonator, and none lies on the map, it drops a Remote Detonator regardless of the roll, so one is always obtainable.
 - `engine/bomb/PowerUpSystem` runs at step 5 while PLAYING. A living player not waiting to respawn collects every power-up on its tile and a `HudMessage` with the power-up's name is published. Enemies never collect. Effects live on `Player` and survive a lost life; restart builds a new `Player`.
-- **For Areli:** `EntityFactory` can build `+ f s r h` with `new PowerUp(position, PowerUpType.X)`.
+- `EntityFactory` builds the map symbols `+ f s r h` as `new PowerUp(position, PowerUpType.X)` (added in X-03).
 
 As built in `B-08`:
 
@@ -332,6 +332,13 @@ As built in `M-04`:
 
 - After ticking a tile, `HazardSystem` calls `setWarnings(tile, {its position})` during WARNING and `clearWarnings(tile)` otherwise, so the renderer draws `!` for exactly that second.
 - During ERUPTING it calls `takeDamage(new Damage(1, tile.eruptionId(), HAZARD))` on every active player standing on the tile. The shared activation id and the 1.5-second invulnerability after a hit mean a player loses at most one life per eruption; an invulnerable player loses none. Enemies and the boss are never hurt by lava (PRD question 2). `LifeSystem` respawns a burned player like any other hit.
+
+As built in `X-03`:
+
+- `editor/MapEditor` holds a 14 × 10 layout and a cursor. `place(char)` takes any legend symbol (`. # D R P E B X H + f s r h`); placing `P` moves the one player spawn, and overwriting it is refused. `problem()` runs `MapValidator.validate`; `save(Path)` writes UTF-8 rows only when it is valid and otherwise throws `InvalidMapException` with the rule. `open(Path)` loads an existing 14 × 10 file, valid or not, or starts from walls around a floor with `P` at (1, 1).
+- `editor/MapMakerSession` maps key names to editor actions and builds the screen as text. `editor/MapMaker` runs it in the terminal with a case-sensitive key map, because `D` and `d` differ. It redraws the whole screen after each key.
+- `Main --map-maker FILE` (`make map-maker MAP=...`) opens the editor. `Main --map FILE` (`make run-map MAP=...`) plays a file: `GameFactory.loadMap` uses `MapLoader` with chasing `NormalEnemy`, `Hades`, and `LavaTile`, then sets MENU. An invalid file is reported before the terminal is taken over. Without `--map` the game still uses the MVP-0 `StandInMap` until C-09.
+- `EntityFactory` and `MapValidator` accept the power-up symbols of F07.2 on walkable floor.
 
 Order of work inside one tick:
 
@@ -471,9 +478,9 @@ Task dependencies remain unchanged. Areli owns the map, environment, configurati
 | S-01 | Scaffold the Gradle project, `Makefile`, `.gitignore`, logging config, and the `src`, `config`, `doc` folders | Laura | Milestone 1 | — | 11 Nov | On a clean clone, `make build` and `make test` succeed and `make run` prints a placeholder. |
 | S-02 | Terminal spike: raw key input and full-screen redraw with JLine 3 | Laura | Pedoman 3 | S-01 | 12 Nov | A demo echoes keys without Enter and redraws 20 times per second without flicker on all four members' terminals. The result records whether key release and two keys held together are reported. If the demo fails, switch to Lanterna and update this file. |
 | S-03 | Choose the assistant, invite them to the repository, and book Asistensi 1 | Laura | Asistensi | — | 11 Nov | The assistant sheet is filled before 20.10 WIB, the assistant has repository access, and a session date is agreed at least 24 hours ahead. |
-| S-04 | Hold Asistensi 1 and resolve the PRD open questions | Laura | Asistensi | S-03 | 16 Nov | Each open question has an answer in `PRD.md`, and every attending member submitted the form within 1 hour. |
+| S-04 | Hold Asistensi 1 and resolve the PRD open questions | Ilham | Asistensi | S-03 | 16 Nov | Each open question has an answer in `PRD.md`, and every attending member submitted the form within 1 hour. |
 | S-05 | Produce the two Milestone 1 PDFs: task division and class diagram | Laura | Milestone 1 | C-01 | 17 Nov | Both PDFs are in `doc/` and submitted with the repository link before 20.10 WIB. Each owner supplied the diagram for their packages. |
-| S-06 | Hold Asistensi 2 | Laura | Asistensi | — | 3 Dec | Session held and every attending member's form submitted within 1 hour. |
+| S-06 | Hold Asistensi 2 | Ilham | Asistensi | — | 3 Dec | Session held and every attending member's form submitted within 1 hour. |
 | S-07 | Write the booklet: A5, at most 15 pages, PDF | Areli | Buklet | S-05 | 3 Dec | The PDF has the cover, user manual, roles, final class diagram, design patterns, and development story, and every member reviewed their section. |
 | S-08 | Compile the activity log into one PDF | Areli | Log Activity | — | 4 Dec | `docs/log-activity.md` has entries for all four members and is exported to PDF. |
 | S-09 | Publish the release and make the repository public | Laura | Milestone 2 | S-07, S-08, S-10 | 4 Dec | A GitHub release containing the source, booklet, and activity log exists before 18.00 WIB, the repository is public, and the form is submitted. |
@@ -544,7 +551,7 @@ Task dependencies remain unchanged. Areli owns the map, environment, configurati
 | --- | --- | --- | --- | --- | --- | --- |
 | X-01 | Document five design patterns with class names and reasons | Laura | B05 | — | 1 Dec | The pattern table in this file matches the code, and the booklet has the same table. |
 | X-02 | Bomb Kick | Marshall | B02 | B-01 | 29 Nov | Tests show a kicked bomb sliding until it meets an obstacle, the map edge, or an entity, with its fuse still running. |
-| X-03 | Map Maker with validation, save, and load | Areli | B03 | M-02 | 1 Dec | A map made in the editor is saved to `config/maps/`, passes `MapValidator`, and can be loaded and played. An invalid map is refused with the rule named. |
+| X-03 | Map Maker with validation, save, and load | Marshall | B03 | M-02 | 1 Dec | A map made in the editor is saved to `config/maps/`, passes `MapValidator`, and can be loaded and played. An invalid map is refused with the rule named. |
 | X-04 | Local Multiplayer, two-player co-op | Marshall | B04 | C-06, B-07 | 1 Dec | Two players with separate key bindings share the map, score, and timer. The eight rules in B04 each have a test or a recorded manual check. Both players moving at the same time is verified in the GUI. The terminal's limit is stated in How to Play. See PRD open question 12. |
 | X-05 | Creativity feature | Ilham | BXX | — | 1 Dec | **Pending.** The team picks the feature by 20 Nov and replaces this row with real criteria. |
 | G-05 | Customize Character | Laura | B01 | G-03, G-04 | 4 Dec | Players select a skin, color, outfit, and helmet in the lobby. The color palette and HEX input update a 360° preview. The chosen look applies in the arena and is restored on the next launch. |

@@ -56,6 +56,7 @@ Aturan pengisian:
 | 2 Des 2026 | Review M-01 dan M-02, update status pembagian tiga kontributor (`docs/rebalance-three-contributors`) | M-02 sudah memuat semua commit M-01; percobaan merge ke `main` lolos build dengan 303 test, konflik hanya di `docs/TODO.md`. Status di branch pembagian disamakan dengan `main`, dan pemilik S-07 (Ilham), S-08 (Laura), serta X-03 (Marshall) disesuaikan dengan tabel pembagian. |
 | 2 Des 2026 | M-03 siklus Lava Tile (`feat/M-03-lava-cycle`) | Branch ini menggabungkan M-02 (sudah direview) supaya bisa memakai `Tile`. `LavaTile` berputar DORMANT 3 detik, WARNING 1 detik, ERUPTING 1 detik, semua tile bersamaan, dan berhenti saat pause. `HazardSystem` terdaftar di langkah 4. Map sementara sekarang memakai lava asli. `LavaCycleTest` 8 test, total 311 test lulus. |
 | 2 Des 2026 | M-04 damage lava dan tile peringatan (`feat/M-04-lava-damage`) | `HazardSystem` menandai tile lava sebagai peringatan selama WARNING dan mengurangi nyawa player yang berdiri di atasnya saat ERUPTING, maksimal satu nyawa per erupsi. Player yang kebal dan enemy tidak terluka; kedua player bisa terkena saat co-op. `LavaDamageTest` 10 test, total 321 test lulus. |
+| 3 Des 2026 | X-03 Map Maker (`feat/X-03-map-maker`) | Editor map 14 × 10 di terminal (`make map-maker MAP=...`): panah menggerakkan kursor, ketik simbol legenda untuk menaruhnya (termasuk power-up `+ f s r h`), Tab memeriksa, Enter menyimpan hanya map yang valid, Q keluar. Map yang tidak valid ditolak dengan aturan yang gagal. Map hasil editor bisa dimainkan dengan `make run-map MAP=...` memakai enemy, Hades, lava, dan block asli. `MapMakerTest` 12 test dan `MapMakerPlayTest` 5 test, total 346 test lulus. |
 
 ## Muhammad Ilham Malik Amrullah / 18225022
 
@@ -74,6 +75,10 @@ Aturan pengisian:
 | 28 November 2026 | `E-07` tes serangan boss berhenti di blok | Menambah tes `straightAttackStopsAtABlock` di `BossSystemTest`. |
 | 29 November 2026 | `E-07` tes blokir dan tile peringatan | Menambah tes serangan lurus berhenti di blok, serangan boss tidak merusak blok, dan tile peringatan ada tepat 1 detik di `BossSystemTest`. |
 | 1 Desember 2026 | `M-06` layar How to Play dan README | Menambah kontrol menu di layar How to Play dan 2 tes `GameFlowTest`. Memperbarui tabel fitur di `README.md`. Tes hijau. Belum dilihat di terminal sungguhan. |
+| 2 Desember 2026 | `X-05` Ringkasan akhir permainan | Menampilkan jumlah musuh yang dikalahkan, nyawa yang hilang, dan sisa waktu pada layar You win dan Game Over. `RunStatsTest` dan `GameFlowTest` lulus. |
+| 2 Desember 2026 | Perbaikan `E-02`, `E-06`, dan `E-07` | Chase Enemy kembali ke jalur patroli, Beam fase 2 menargetkan dua garis bersebelahan, dan Hades melewati pola tanpa petak sasaran. Tes regresi ditambahkan atau diperbarui untuk ketiga perubahan. Seluruh suite Gradle lulus. |
+| 2 Desember 2026 | `B-XX` ringkasan permainan | Menambah dan mengupdate `RunStats`, `RunStatsTest`, `GameFlow`, `GameFlowTest`, dan `GameFactory` untuk mengimplementasikan bonus (ringkasan musuh dikalahkan, nyawa hilang, dan sisa waktu). |
+| 3 Desember 2026 | `E-03`, `E-04`, `E-07` Enemy damage tests and Hades Beam blocking | Menambah tes ledakan Normal Bomb, kehilangan satu nyawa per aktivasi serangan boss, dan event kekalahan yang terbit sekali. Tes Beam fase 1 memastikan pemain di balik blok berada di luar area serangan. Seluruh suite Gradle lulus. |
 
 ## Areli Matthew Widodo / 18225102
 

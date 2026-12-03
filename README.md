@@ -26,10 +26,10 @@ The status column follows [`TODO.md`](docs/TODO.md). GUI bonus status updated on
 | F09 | Menu, game states, pause, game over | Done |
 | B01 | GUI (bonus), including Customize Character (`G-05`), Audio (`G-06`), and Animated Background (`G-07`) | In progress. All three additions have been tested in the local desktop build. |
 | B02 | Bomb Kick (bonus) | Done |
-| B03 | Map Maker (bonus) | Not started |
+| B03 | Map Maker (bonus) | Done in the CLI (`make map-maker`, `make run-map`) |
 | B04 | Local Multiplayer (bonus) | Done in the CLI (`make run-2p`, tap keys) |
 | B05 | Five design patterns (bonus) | Not started |
-| BXX | Creativity feature (bonus), not yet chosen | Not started |
+| BXX | Creativity feature (bonus), Run summary on the Game Over screen | Done |
 
 ## Screenshot or Demo
 

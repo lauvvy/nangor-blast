@@ -180,7 +180,12 @@ public final class MapValidator {
     }
 
     private static boolean canStand(char symbol) {
-        return symbol == '.' || symbol == 'P' || symbol == 'X' || symbol == 'H';
+        return symbol == '.' || symbol == 'P' || symbol == 'X' || symbol == 'H' || isPowerUp(symbol);
+    }
+
+    /** F07.2: {@code + f s r h} are power-ups placed on walkable floor. */
+    static boolean isPowerUp(char symbol) {
+        return symbol == '+' || symbol == 'f' || symbol == 's' || symbol == 'r' || symbol == 'h';
     }
 
     private static boolean isBlock(char symbol) {
