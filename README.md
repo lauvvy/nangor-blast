@@ -24,7 +24,7 @@ The status column follows [`TODO.md`](docs/TODO.md). GUI bonus status updated on
 | F07 | Red Mountain map with Lava Tiles | In progress |
 | F08 | Score | Done |
 | F09 | Menu, game states, pause, game over | Done |
-| B01 | GUI (bonus), including Customize Character (`G-05`), Audio (`G-06`), and Animated Background (`G-07`) | In progress. All three additions have been tested in the local desktop build. |
+| B01 | GUI (bonus), including Customize Character (`X-06`), Audio (`X-07`), and Animated Background (`X-08`) | In progress. All three additions have been tested in the local desktop build. |
 | B02 | Bomb Kick (bonus) | Done |
 | B03 | Map Maker (bonus) | Done in the CLI (`make map-maker`, `make run-map`) |
 | B04 | Local Multiplayer (bonus) | Done in the CLI (`make run-2p`, tap keys) |
