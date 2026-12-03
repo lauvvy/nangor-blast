@@ -48,8 +48,8 @@ public final class EntityFactory {
             Function<Position, ? extends Entity> bossFactory,
             Function<Position, ? extends Entity> lavaFactory) {
         this(null, playerSpeed, enemyFactory, bossFactory, lavaFactory);
-    }     
-    
+    }
+
     public EntityFactory(GameConfig config,
             Function<Position, ? extends Entity> bossFactory,
             Function<Position, ? extends Entity> lavaFactory) {
