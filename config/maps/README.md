@@ -108,13 +108,11 @@ the file path to the error. Unreadable files retain their I/O cause.
 The loader returns a playable world only after validation and entity
 placement succeed.
 
-Loader tests use production `NormalEnemy` and `Hades` constructors and
-a dormant test tile until M-03 supplies `LavaTile`. M-05 supplies
-`GameConfig`, patrol paths, and the Patrol/Chase split. C-09 connects
-the loader to `app/GameFactory` and replaces the MVP-0 `StandInMap`.
+`MapLoader` validates the layout before `EntityFactory` places its entities.
+For the shipped Red Mountain map, the factory also checks that each configured patrol route starts at the corresponding `E` spawn and follows adjacent, walkable tiles.
 
 ## CLI integration
 
 `GameFactory` loads the file through `MapLoader` at startup, Restart, and Main Menu. The application distribution includes editable maps and key bindings under `config/`. Files in the working directory's `config/` take priority over packaged defaults. An invalid file reports its path and validation rule and exits with status 1.
 
-The shipped layout uses production Patrol Enemies, Hades, and Lava Tiles. A Patrol Enemy uses its spawn and a free adjacent tile when available. M-05 supplies configurable patrol paths and the Patrol/Chase split.
+Red Mountain reads player speed, the time limit, and enemy settings from `config/game.properties`. Enemy IDs 1–5 follow the `E` spawns from left to right, then top to bottom. Each `enemy.<id>.path` lists zero-based `col,row` coordinates and starts at that enemy's spawn. `enemy.chaseIds=4,5` gives the fourth and fifth enemies Chase behavior. The other three follow their patrol routes. Both `make run` and `make run-map MAP=config/maps/red-mountain.txt` use these settings for the shipped map.

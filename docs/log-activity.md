@@ -85,6 +85,7 @@ Aturan pengisian:
 | 2 Desember 2026 | Perbaikan `E-02`, `E-06`, dan `E-07` | Chase Enemy kembali ke jalur patroli, Beam fase 2 menargetkan dua garis bersebelahan, dan Hades melewati pola tanpa petak sasaran. Tes regresi ditambahkan atau diperbarui untuk ketiga perubahan. Seluruh suite Gradle lulus. |
 | 2 Desember 2026 | `B-XX` ringkasan permainan | Menambah dan mengupdate `RunStats`, `RunStatsTest`, `GameFlow`, `GameFlowTest`, dan `GameFactory` untuk mengimplementasikan bonus (ringkasan musuh dikalahkan, nyawa hilang, dan sisa waktu). |
 | 3 Desember 2026 | `E-03`, `E-04`, `E-07` Enemy damage tests and Hades Beam blocking | Menambah tes ledakan Normal Bomb, kehilangan satu nyawa per aktivasi serangan boss, dan event kekalahan yang terbit sekali. Tes Beam fase 1 memastikan pemain di balik blok berada di luar area serangan. Seluruh suite Gradle lulus. |
+| 3 Desember 2026 | `M-05` konfigurasi dan integrasi musuh Red Mountain |  Menambahkan `config/game.properties` dan `GameConfig` untuk membaca kecepatan pemain, batas waktu, lima rute patroli, dan ID Chase Enemy. Menghubungkan konfigurasi ke `EntityFactory` dan `RedMountainWorld`. Musuh ke-4 dan ke-5 kini memakai `ChaseBehavior` pada map bawaan. Menyesuaikan tes kontak pemain dan ledakan bom dengan pergerakan musuh pada rute baru. Laporan Gradle lokal mencatat 360 tes lulus. |
 
 ## Areli Matthew Widodo / 18225102
 
