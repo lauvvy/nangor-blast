@@ -9,6 +9,7 @@ import nangorblast.core.GameState;
 import nangorblast.core.InvalidMapException;
 import nangorblast.core.Position;
 import nangorblast.mapio.EntityFactory;
+import nangorblast.mapio.GameConfig;
 import nangorblast.mapio.MapLoader;
 import nangorblast.model.GameWorld;
 import nangorblast.model.boss.Hades;
@@ -23,13 +24,25 @@ final class RedMountainWorld {
     private RedMountainWorld() {
     }
 
+    private static boolean isRedMountain(Path file) {
+        return file.toAbsolutePath().normalize()
+                .equals(GameFactory.MAP_FILE.toAbsolutePath().normalize());
+    }
+
     static GameWorld load(Path file, String name, Random random) {
-        // Filled before parse invokes the creators. Each PatrolBehavior copies its path.
+        GameConfig config = GameConfig.load(ConfigPaths.file("game.properties"));
         List<String> rows = new ArrayList<>();
-        EntityFactory entities = new EntityFactory(GameFactory.PLAYER_SPEED,
-                position -> new NormalEnemy(position, new PatrolBehavior(initialPatrol(rows, position))),
-                Hades::new, LavaTile::new);
-        MapLoader loader = new MapLoader(entities, GameFactory.TIME_LIMIT);
+
+        EntityFactory entities;
+        if (isRedMountain(file)) {
+            entities = new EntityFactory(config, Hades::new, LavaTile::new);
+        } else {
+            entities = new EntityFactory(config.playerSpeed(),
+                    position -> new NormalEnemy(position, new PatrolBehavior(initialPatrol(rows, position))),
+                    Hades::new, LavaTile::new);
+        }
+
+        MapLoader loader = new MapLoader(entities, config.timeLimit());
         rows.addAll(loader.readRows(file));
         try {
             GameWorld world = loader.parse(name, rows, random);
@@ -41,10 +54,15 @@ final class RedMountainWorld {
     }
 
     static GameWorld loadCustom(Path file) {
-        EntityFactory entities = new EntityFactory(GameFactory.PLAYER_SPEED,
+        if (isRedMountain(file)) {
+            return load(file, "Red Mountain", new Random());
+        }
+
+        GameConfig config = GameConfig.load(ConfigPaths.file("game.properties"));
+        EntityFactory entities = new EntityFactory(config.playerSpeed(),
                 position -> new NormalEnemy(position, new ChaseBehavior(new PatrolBehavior(List.of(position)))),
                 Hades::new, LavaTile::new);
-        GameWorld world = new MapLoader(entities, GameFactory.TIME_LIMIT).load(file);
+        GameWorld world = new MapLoader(entities, config.timeLimit()).load(file);
         world.setState(GameState.MENU);
         return world;
     }

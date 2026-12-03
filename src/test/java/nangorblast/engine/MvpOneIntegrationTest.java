@@ -53,6 +53,8 @@ class MvpOneIntegrationTest {
     @Test
     void normalBombsDestroyABlockAndDefeatAPatrolOnTheShippedMap() {
         Driver game = new Driver(GameFactory.newWorld(GameFactory.MAP_FILE, new Random(42)));
+        Position patrolSpawn = new Position(11, 2);
+        NormalEnemy patrol = game.world.firstAt(patrolSpawn, NormalEnemy.class).orElseThrow();
         game.tick(Action.CONFIRM);
         game.move(Action.MOVE_RIGHT, 2);
         Position block = new Position(4, 1);
@@ -71,12 +73,16 @@ class MvpOneIntegrationTest {
         assertEquals(3, game.world.player().lives());
         assertEquals(GameState.PLAYING, game.loop.snapshot().state());
 
-        NormalEnemy patrol = game.world.entities(NormalEnemy.class).stream()
-                .filter(enemy -> enemy.position().col() == 11).findFirst().orElseThrow();
-        game.walkTo(new Position(10, 1));
+        game.walkTo(new Position(11, 1));
+
+        Position farEnd = new Position(12, 3);
+        game.until(() -> !patrol.position().equals(farEnd));
+        game.until(() -> patrol.position().equals(farEnd));
+
         game.tick(Action.PLACE_BOMB);
         assertEquals(BombType.NORMAL, game.world.entities(Bomb.class).getFirst().type());
         game.move(Action.MOVE_LEFT, 2);
+
         game.until(() -> !patrol.isActive());
         assertEquals(4, game.world.entities(NormalEnemy.class).size());
     }

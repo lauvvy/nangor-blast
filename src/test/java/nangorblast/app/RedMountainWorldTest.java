@@ -27,6 +27,7 @@ import nangorblast.model.block.IndestructibleBlock;
 import nangorblast.model.bomb.Bomb;
 import nangorblast.model.boss.Boss;
 import nangorblast.model.boss.Hades;
+import nangorblast.model.enemy.ChaseBehavior;
 import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.enemy.PatrolBehavior;
 import nangorblast.model.explosion.Explosion;
@@ -51,7 +52,18 @@ class RedMountainWorldTest {
         assertEquals(1, world.entities(Player.class).size());
         assertEquals(5, world.entities(NormalEnemy.class).size());
         assertTrue(world.entities(NormalEnemy.class).stream().allMatch(enemy -> enemy.health() == 1));
-        assertTrue(world.entities(NormalEnemy.class).stream().allMatch(enemy -> enemy.getBehavior() instanceof PatrolBehavior));
+        List<NormalEnemy> enemies = world.entities(NormalEnemy.class);
+
+        assertEquals(3L, enemies.stream()
+                .filter(enemy -> enemy.getBehavior() instanceof PatrolBehavior)
+                .count());
+
+        assertEquals(List.of(new Position(1, 8), new Position(12, 8)),
+                enemies.stream()
+                        .filter(enemy -> enemy.getBehavior() instanceof ChaseBehavior)
+                        .map(NormalEnemy::position)
+                        .sorted(java.util.Comparator.comparingInt(Position::col))
+                        .toList());
         assertEquals(1, world.entities(Boss.class).size());
         Hades boss = assertInstanceOf(Hades.class, world.entities(Boss.class).get(0));
         assertEquals(new Position(9, 7), boss.position());
