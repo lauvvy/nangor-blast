@@ -134,8 +134,39 @@ class PowerUpSystemTest {
     }
 
     @Test
+    void zeroDropChancePreventsAnOrdinaryDropEvenOnTheLowestRoll() {
+        GameWorld world = world(new FixedRandom(0.0, PowerUpType.FIRE_UP.ordinal()));
+        world.setPowerUpDropChance(0.0);
+
+        Position block = new Position(2, 0);
+        world.add(new DestructibleBlock(block));
+        world.add(new DestructibleBlock(new Position(6, 0)));
+
+        explodeAt(world, new Position(1, 0));
+
+        assertTrue(world.firstAt(block, DestructibleBlock.class).isEmpty());
+        assertTrue(world.entities(PowerUp.class).isEmpty());
+    }
+
+    @Test
+    void fullDropChanceReleasesAPowerUpEvenOnAHighRoll() {
+        GameWorld world = world(new FixedRandom(0.99, PowerUpType.FIRE_UP.ordinal()));
+        world.setPowerUpDropChance(1.0);
+
+        Position block = new Position(2, 0);
+        world.add(new DestructibleBlock(block));
+        world.add(new DestructibleBlock(new Position(6, 0)));
+
+        explodeAt(world, new Position(1, 0));
+
+        assertEquals(PowerUpType.FIRE_UP,
+                world.firstAt(block, PowerUp.class).orElseThrow().type());
+    }
+
+    @Test
     void lastBlockGuaranteesRemoteDetonatorWhenNoneWasObtainable() {
         GameWorld world = world(new FixedRandom(0.99, 0));
+        world.setPowerUpDropChance(0.0);
         Position block = new Position(2, 0);
         world.add(new DestructibleBlock(block));
         explodeAt(world, new Position(1, 0));

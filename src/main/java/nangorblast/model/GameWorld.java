@@ -37,6 +37,9 @@ public final class GameWorld {
     private int score;
     private double timeLeft;
     private GameState state = GameState.PLAYING;
+    private double powerUpDropChance = DEFAULT_POWER_UP_DROP_CHANCE;
+
+    public static final double DEFAULT_POWER_UP_DROP_CHANCE = 0.30;
 
     /**
      * @param timeLimit seconds on the game timer at the start (300 in the specification)
@@ -122,6 +125,18 @@ public final class GameWorld {
 
     public Random random() {
         return random;
+    }
+
+    public double powerUpDropChance() {
+        return powerUpDropChance;
+    }
+
+    public void setPowerUpDropChance(double chance) {
+        if (!Double.isFinite(chance) || chance < 0.0 || chance > 1.0) {
+            throw new IllegalArgumentException(
+                    "powerUp.dropChance must be between 0 and 1, got " + chance);
+        }
+        powerUpDropChance = chance;
     }
 
     public EventBus bus() {

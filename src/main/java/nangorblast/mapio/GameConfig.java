@@ -144,6 +144,10 @@ public final class GameConfig {
         return enemySpeed;
     }
 
+    public double dropChance() {
+        return dropChance;
+    }
+
     public double timeLimit() {
         return timeLimit;
     }
