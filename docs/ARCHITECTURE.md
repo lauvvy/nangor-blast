@@ -60,7 +60,7 @@ One owner per package. A member changes another member's package only with that 
 ```text
 src/main/java/nangorblast/
   app/                 Main, GameFactory (composition root), GameSession,
-                       StandInMap (MVP-0 only, removed in C-09)          Laura
+                       RedMountainWorld, ConfigPaths                   Laura
   core/                Position, Direction, GameState, BombType, Grid<T>,
                        EntityKind, GameEvent, EventBus, events,
                        exceptions                                        Laura
@@ -275,6 +275,13 @@ As built in `C-07`:
 - `GameLoop` takes an optional snapshot function; `GameFactory.newLoop` passes `SnapshotBuilder.build(world).withPanel(flow.panel())`.
 - `view/cli/CliFrame` draws the panel as a box over the map, which stays visible and dimmed halfway to the background color, with `>` on the selected item and the panel message on the message line in the error color.
 
+As built in `C-09`
+
+- `GameFactory.newWorld()` loads and validates `config/maps/red-mountain.txt` with the M-01 loader and M-02 validator. `RedMountainWorld` creates Patrol Enemies, Hades, and active M-03/M-04 Lava Tiles.
+- The CLI validates the initial world before opening the terminal. Restart and Main Menu load a fresh world with the selected player count. Validation errors during reload restore the terminal before reporting the file and failed rule.
+- The application distribution includes `config/`. A local override in the working directory takes priority over the packaged file.
+- Loop tests verify Normal Bombs destroying a block and defeating a Patrol Enemy on the shipped map. A validated test arena covers both Hades phases, exit unlock, WIN, LOSE, and pause.
+
 As built in `B-01`:
 
 - `model/bomb/Bomb` is the abstract base with F02.1's owner, blast range, and fuse. The fuse counts down by `dt` in `tickFuse`, `trigger()` sets it to 0, and `isDue()` reports it. The blast range is fixed when the bomb is placed.
@@ -424,7 +431,7 @@ As built in `M-02`:
 
 - `MapValidator.validate(rows)` checks the format, exact 14 × 10 dimensions and spawn counts, and routes to the boss area and exit. `MapLoader.load` and `parse` validate the same immutable layout before creating entities. The factory checks the final staged spawn positions for overlap and walkable terrain before installing them.
 - The completion check repeatedly finds reachable placements where an initial Normal or Pumped Bomb can clear a block or hit an enemy and the player can retreat beyond the blast. The search treats lava as traversable between eruptions and assumes the player can time attacks against vulnerable enemies. It checks layout feasibility, without simulating AI, the timer, or hazard phases. It does not depend on random item drops or losing lives.
-- `core.MapRule` names the rule in `InvalidMapException`. The loader preserves the rule when it adds the map name and file path. CLI startup will use this path when C-09 wires the file loader into the application.
+- `core.MapRule` names the rule in `InvalidMapException`. The loader preserves the rule when it adds the map name and file path. CLI startup and reload use this validation path.
 
 ### Technical requirement map
 

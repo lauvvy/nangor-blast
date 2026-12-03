@@ -4,15 +4,15 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.BlockingQueue;
+import nangorblast.core.InvalidMapException;
+import nangorblast.core.Position;
 import nangorblast.engine.CommandHandler;
-import nangorblast.engine.enemy.EnemySystem;
-import nangorblast.engine.enemy.BossSystem;
 import nangorblast.engine.GameFlow;
 import nangorblast.engine.GameLoop;
 import nangorblast.engine.GameSystem;
 import nangorblast.engine.LifeSystem;
 import nangorblast.engine.PlayerSystem;
-import nangorblast.engine.RunStats;     // Bonus
+import nangorblast.engine.RunStats;
 import nangorblast.engine.SnapshotBuilder;
 import nangorblast.engine.TimerSystem;
 import nangorblast.engine.WinLoseSystem;
@@ -20,18 +20,22 @@ import nangorblast.engine.bomb.BombSystem;
 import nangorblast.engine.bomb.ExplosionSystem;
 import nangorblast.engine.bomb.PowerUpSystem;
 import nangorblast.engine.bomb.ScoreSystem;
+import nangorblast.engine.enemy.BossSystem;
+import nangorblast.engine.enemy.EnemySystem;
 import nangorblast.engine.hazard.HazardSystem;
-import nangorblast.core.InvalidMapException;
-import nangorblast.core.Position;
 import nangorblast.input.Command;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
 
-
 /** The composition root. Each member registers a system with one line in {@link #systems}. */
 public final class GameFactory {
 
-    public static final Path KEY_BINDINGS = Path.of("config", "keybindings.properties");
+    public static final Path KEY_BINDINGS = ConfigPaths.file("keybindings.properties");
+    public static final Path MAP_FILE = ConfigPaths.file("maps", "red-mountain.txt");
+
+    // Specification defaults until M-05 supplies game.properties.
+    static final double PLAYER_SPEED = 4.0;
+    static final double TIME_LIMIT = 300.0;
 
     private GameFactory() {
     }
@@ -41,13 +45,24 @@ public final class GameFactory {
         return newWorld(1);
     }
 
-    /** A new world for one or two players (B04). The second player starts beside the first. */
+    /** A new Red Mountain world for one or two local players. */
     public static GameWorld newWorld(int players) {
-        GameWorld world = StandInMap.redMountain(new Random());
+        return newWorld(MAP_FILE, "Red Mountain", new Random(), players);
+    }
+
+    /** Loads fresh file contents for every session, preserving a caller's seeded Random. */
+    public static GameWorld newWorld(Path mapFile, Random random) {
+        return newWorld(mapFile, "Red Mountain", random, 1);
+    }
+
+    /** Starts a local game on a named layout using the same validated loader as the CLI. */
+    public static GameWorld newWorld(Path mapFile, String name, Random random, int players) {
+        if (players != 1 && players != 2) {
+            throw new IllegalArgumentException("Nangor Blast is for 1 or 2 players, got " + players);
+        }
+        GameWorld world = RedMountainWorld.load(mapFile, name, random);
         if (players == 2) {
             addSecondPlayer(world);
-        } else if (players != 1) {
-            throw new IllegalArgumentException("Nangor Blast is for 1 or 2 players, got " + players);
         }
         return world;
     }
@@ -66,10 +81,10 @@ public final class GameFactory {
      * calls this again with a new world, so no system keeps state from the last game.
      */
     public static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow) {
-        RunStats stats = RunStats.listenTo(world);  // Bonus   
-        flow.setSummary(stats::lines);              // Bonus
+        RunStats stats = RunStats.listenTo(world);
+        flow.setSummary(stats::lines);
         PlayerSystem players = new PlayerSystem();
-        ScoreSystem.attachTo(world); // F08, event driven
+        ScoreSystem.attachTo(world);
         return new GameLoop(world, commands, handlers(players, flow), systems(players),
                 GameLoop.DEFAULT_TICKS_PER_SECOND, GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
                 w -> SnapshotBuilder.build(w).withPanel(flow.panel()));

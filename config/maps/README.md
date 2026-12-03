@@ -112,3 +112,9 @@ Loader tests use production `NormalEnemy` and `Hades` constructors and
 a dormant test tile until M-03 supplies `LavaTile`. M-05 supplies
 `GameConfig`, patrol paths, and the Patrol/Chase split. C-09 connects
 the loader to `app/GameFactory` and replaces the MVP-0 `StandInMap`.
+
+## CLI integration
+
+`GameFactory` loads the file through `MapLoader` at startup, Restart, and Main Menu. The application distribution includes editable maps and key bindings under `config/`. Files in the working directory's `config/` take priority over packaged defaults. An invalid file reports its path and validation rule and exits with status 1.
+
+The shipped layout uses production Patrol Enemies, Hades, and Lava Tiles. A Patrol Enemy uses its spawn and a free adjacent tile when available. M-05 supplies configurable patrol paths and the Patrol/Chase split.

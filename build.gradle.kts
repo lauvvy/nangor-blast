@@ -23,6 +23,17 @@ application {
     mainClass = "nangorblast.app.Main"
 }
 
+distributions {
+    main {
+        contents {
+            from("config") {
+                into("config")
+                exclude(".gitkeep")
+            }
+        }
+    }
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.release = 21
     options.encoding = "UTF-8"
