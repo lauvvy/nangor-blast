@@ -48,6 +48,7 @@ final class RedMountainWorld {
         rows.addAll(loader.readRows(file));
         try {
             GameWorld world = loader.parse(name, rows, random);
+            world.setPowerUpDropChance(config.dropChance());
             world.setState(GameState.MENU);
             return world;
         } catch (InvalidMapException ex) {
@@ -67,6 +68,7 @@ final class RedMountainWorld {
                         config.enemySpeed()),
                 Hades::new, LavaTile::new);
         GameWorld world = new MapLoader(entities, config.timeLimit()).load(file);
+        world.setPowerUpDropChance(config.dropChance());
         world.setState(GameState.MENU);
         return world;
     }

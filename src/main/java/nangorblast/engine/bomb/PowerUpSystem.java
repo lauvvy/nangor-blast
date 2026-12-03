@@ -20,7 +20,7 @@ import org.slf4j.LoggerFactory;
 public final class PowerUpSystem implements GameSystem {
 
     /** F06.3.7: chance that a destroyed Destructible Block releases a power-up. */
-    public static final double DROP_CHANCE = 0.30;
+    public static final double DROP_CHANCE = GameWorld.DEFAULT_POWER_UP_DROP_CHANCE;
 
     private static final Logger LOG = LoggerFactory.getLogger(PowerUpSystem.class);
 
@@ -50,13 +50,13 @@ public final class PowerUpSystem implements GameSystem {
 
     /**
      * Called by {@link ExplosionSystem} after it destroys a Destructible Block on {@code tile}.
-     * Rolls the 30% chance and picks one type uniformly (F06.3.7, .8). If this was the last
+     * Rolls the configured drop chance and picks one type uniformly (F06.3.7, .8). If this was the last
      * Destructible Block and no Remote Detonator was ever obtainable, it drops one for sure,
      * so the Remote Detonator can always be obtained (F06.3, PRD).
      */
     static Optional<PowerUp> dropFrom(GameWorld world, Position tile) {
         PowerUpType type = null;
-        if (world.random().nextDouble() < DROP_CHANCE) {
+        if (world.random().nextDouble() < world.powerUpDropChance()) {
             PowerUpType[] types = PowerUpType.values();
             type = types[world.random().nextInt(types.length)];
         }
