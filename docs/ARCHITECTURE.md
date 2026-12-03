@@ -24,7 +24,7 @@ Each member runs `make spike` in the terminal they will use, follows the three c
 
 | Member | OS and terminal | JLine type | Keys read without Enter | Flicker at 20 FPS | Key release reported | Two held keys both repeat |
 | --- | --- | --- | --- | --- | --- | --- |
-| Laura | | | | | | |
+| Laura | Windows, VS Code integrated terminal (PowerShell) | `windows-vtp` | Yes | No visible flicker (19–20 FPS observed) | No event observed | No, only the last key (D/RIGHT) repeats |
 | Marshall | Windows 11, Claude desktop Terminal panel (PowerShell 5.1) | `xterm-256color` | Yes | No | No | No, only the last key (D) repeats |
 | Ilham | | | | | | |
 | Areli | | | | | | |

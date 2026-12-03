@@ -41,6 +41,7 @@ Aturan pengisian:
 | 3 Desember 2026 | `C-09` uji integrasi MVP-1 di versi main terbaru | Menyelaraskan loader dengan Lava Tile aktif, perbaikan Hades, dan ringkasan akhir permainan terbaru. Build dan 343 tes lulus di JDK 21. Paket CLI memuat peta dari folder kerja lain dan menolak peta lokal yang tidak valid dengan nama file, aturan, dan exit code 1. |
 | 3 Desember 2026 | `C-09` sinkronisasi PR MVP-1 dengan Map Maker | Menggabungkan loader Red Mountain dan alur restart dengan perintah `--map` dan `--map-maker` di main. Build dan 360 tes lulus di JDK 21. Paket CLI memuat peta bawaan dari folder lain serta menolak peta buatan invalid dengan aturan COUNTS. |
 | 3 Desember 2026 | `C-09` verifikasi hasil push dan merge | Branch `feat/C-09-mvp1` di commit `3409319` cocok dengan hasil merge PR #38 ke `main` di commit `d40598a`. Build dan 360 tes lulus pada isi yang sama. Catatan review rekan tim masih menunggu di GitHub. |
+| 3 Desember 2026 | `S-02` mencatat hasil Terminal Spike Laura | Memeriksa rekaman 19 November dan log JLine dari terminal VS Code di Windows. Tabel mencatat `windows-vtp`, input tanpa Enter, 19–20 FPS tanpa kedipan yang terlihat, dan hanya tombol terakhir yang berulang saat dua tombol ditahan. Log mencatat 782 input dan sesi selesai. |
 
 ## Marshall Farrell Attalla K / 18225062
 
