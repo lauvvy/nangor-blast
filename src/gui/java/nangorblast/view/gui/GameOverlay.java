@@ -36,6 +36,7 @@ final class GameOverlay implements Disposable {
     private static final float INSET = 20;
     private static final float SIDE_CARD = 326;
     private static final float MODAL_CARD = 484;
+    private static final float PAUSE_CARD = 512;
     private static final float HELP_CARD = 580;
 
     private final Stage stage = new Stage(new ExtendViewport(720, 560));
@@ -46,7 +47,6 @@ final class GameOverlay implements Disposable {
     private final Table hudLayer = layer();
     private final Table modal = layer();
     private final Table hud = new Table();
-    private final Table card = new Table();
     private final Table panel = new Table();
     private final Label title = new Label("", theme.title);
     private final Label message = new Label("", theme.highlight);
@@ -73,25 +73,20 @@ final class GameOverlay implements Disposable {
         hudLayer.setTouchable(Touchable.childrenOnly);
         hudLayer.top().padTop(INSET);
         hud.setName("hud-strip");
-        hud.setBackground(theme.outline);
-        Table metrics = new Table();
-        metrics.setBackground(theme.surface);
-        metrics.pad(9, 16, 9, 16);
+        hud.setBackground(theme.hud);
+        hud.pad(12, 18, 20, 23);
         lives.setTouchable(Touchable.disabled);
-        addMetric(metrics, "Lives", lives, 156);
-        addMetric(metrics, "P1 Bomb", bomb, 165);
-        addMetric(metrics, "Score", score, 125);
-        addMetric(metrics, "Time", clock, 112);
-        metrics.add(pauseButton()).size(63, 49);
-        hud.add(metrics).pad(1);
+        addMetric(hud, "Lives", lives, 156);
+        addMetric(hud, "P1 Bomb", bomb, 165);
+        addMetric(hud, "Score", score, 125);
+        addMetric(hud, "Time", clock, 112);
+        hud.add(pauseButton()).size(64, 54);
         hudLayer.add(hud);
 
-        card.setName("menu-card");
-        card.setBackground(theme.outline);
-        panel.setBackground(theme.surface);
-        panel.top().left().pad(20, 24, 20, 24);
-        card.add(panel).grow().pad(1);
-        modal.add(card).width(MODAL_CARD);
+        panel.setName("menu-card");
+        panel.setBackground(theme.menu);
+        panel.top().left().pad(21, 26, 33, 32);
+        modal.add(panel).width(MODAL_CARD);
         title.setName("menu-title");
         message.setWrap(true);
         installAudioButton(Objects.requireNonNull(openAudio));
@@ -102,7 +97,7 @@ final class GameOverlay implements Disposable {
         style.focused = theme.buttons.checked;
         audioButton.setStyle(style);
         audioButton.setName("pause-audio");
-        audioButton.pad(0, 36, 0, 12);
+        audioButton.pad(0, 36, 0, 21);
         audioButton.add(new Label("Audio Settings", theme.paragraph)).growX().left();
         audioButton.add(new Label("Tab", theme.secondary)).right();
         audioButton.addListener(new ClickListener() {
@@ -213,11 +208,17 @@ final class GameOverlay implements Disposable {
     }
 
     private void layoutMenu(Panel screen, GameState state) {
+        boolean paused = state == GameState.PAUSED;
         modal.align(sideMenu ? Align.left : Align.center);
         modal.pad(sideMenu ? INSET : 0);
+        if (paused) {
+            modal.padTop(hud.getPrefHeight() + INSET).padBottom(28);
+        }
+        panel.setBackground(paused ? theme.pauseCard : theme.menu);
+        panel.padBottom(paused ? 43 : 33);
         boolean help = screen != null && screen.lines().size() > 3;
-        float width = help ? HELP_CARD : MODAL_CARD;
-        modal.getCell(card).width(sideMenu ? SIDE_CARD : width);
+        float width = paused ? PAUSE_CARD : (help ? HELP_CARD : MODAL_CARD);
+        modal.getCell(panel).width(sideMenu ? SIDE_CARD : width);
         modal.invalidateHierarchy();
         panel.clearChildren();
         choices.clear();
@@ -248,10 +249,10 @@ final class GameOverlay implements Disposable {
             MenuChoice option = option(screen.items().get(i), action);
             option.button().setName("menu-option-" + i);
             choices.add(option);
-            panel.add(option.button()).height(48).growX().padBottom(6).row();
+            panel.add(option.button()).height(paused ? 51 : 48).growX().padBottom(paused ? 4 : 6).row();
         }
-        if (state == GameState.PAUSED) {
-            panel.add(audioButton).height(44).growX().padBottom(6).row();
+        if (paused) {
+            panel.add(audioButton).height(48).growX().padBottom(6).row();
         }
         panel.add(message).growX().left().padTop(4).row();
     }
@@ -260,7 +261,7 @@ final class GameOverlay implements Disposable {
         Button button = new Button(theme.buttons);
         button.setProgrammaticChangeEvents(false);
         var marker = new Label(" ", theme.highlight);
-        button.pad(0, 12, 0, 12);
+        button.pad(0, 12, 0, 21);
         button.add(marker).width(24).left();
         button.add(new Label(text, theme.paragraph)).expandX().left();
         button.add(new Label(bindings.label(action), theme.secondary)).right().padLeft(10);
@@ -285,9 +286,9 @@ final class GameOverlay implements Disposable {
         button.setName("pause-menu-button");
         button.setProgrammaticChangeEvents(false);
         for (int line = 0; line < 3; line++) {
-            button.add(new Image(theme.menuLine)).size(22, 3).padBottom(2).row();
+            button.add(new Image(theme.menuLine)).size(22, 2.5f).padBottom(2).row();
         }
-        button.add(new Label("Menu", theme.helpText)).padTop(1);
+        button.add(new Label("Menu", theme.compact)).padTop(1);
         button.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {

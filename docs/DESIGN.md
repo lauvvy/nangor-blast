@@ -166,7 +166,7 @@ Each tile shows one thing. When several are on the same tile, the highest in thi
 
 - **Terminal** — each tile is two characters wide, so tiles look square. The game needs at least 48 columns by 13 rows. A smaller terminal shows a message asking to enlarge it. The screen is redrawn when the terminal is resized.
 - **GUI** — each tile spans one world unit on the X/Z plane. The camera adjusts its distance to fit the full arena, including the wall tops and base, inside the available viewport. Scene2D tables reserve a top band for the HUD. The lobby and wardrobe use side-by-side panels in wide windows and stack them in tall windows. Pause, How to Play, and the results use a centered panel on a dimmed stage.
-- **GUI text** — FreeType generates the body, HUD, and heading sizes from JetBrains Mono Regular and Bold in `src/gui/resources/fonts/`. The bundled SIL Open Font License covers both files.
+- **GUI text** — FreeType uses Chewy for headings, primary menu actions, wardrobe tabs, and HUD values. Supporting labels use Fredoka Medium. The control table and text inputs use JetBrains Mono. Each font's license is bundled in `src/gui/resources/fonts/`.
 - **GUI models** — low-poly geometry uses the color palette above. Player movement interpolates between tile centers over the full step interval with a gentle lift. Enemies ease between adjacent tile centers. An explosion grows into a gold cross and shrinks as its embers rise. A boss warning uses a yellow outline and a rising marker. Dormant lava stays low with pulsing cracks, warning lava turns amber with a marker, and erupting lava adds a raised orange plume. The effects freeze on pause and use the states published by the engine.
 
 ## Menus

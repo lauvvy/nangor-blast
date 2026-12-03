@@ -6,12 +6,12 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.scenes.scene2d.ui.Button.ButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 
 /** Owns the fonts and shared drawables for the 3D game's Scene2D overlay. */
@@ -22,61 +22,81 @@ final class OverlayTheme implements Disposable {
     static final Color AMBER = new Color(0xFFC285FF);
     static final Color DANGER = new Color(0xFF7672FF);
     static final Color SUCCESS = new Color(0x91D997FF);
-    private final Texture pixel = whitePixel();
-    private final TextureRegionDrawable white = new TextureRegionDrawable(new TextureRegion(pixel));
-    private final Texture fullHeartTexture = heartTexture(true);
-    private final Texture emptyHeartTexture = heartTexture(false);
-    private final BitmapFont body = font("Regular", 20);
-    private final BitmapFont small = font("Regular", 16);
-    private final BitmapFont value = font("Bold", 27);
-    private final BitmapFont heading = font("Bold", 42);
+    private final Array<Texture> textures = new Array<>();
+    private final TextureRegionDrawable white = new TextureRegionDrawable(whitePixel());
+    private final BitmapFont body = font("Chewy-Regular", 22);
+    private final BitmapFont small = font("Fredoka-Medium", 17);
+    private final BitmapFont value = font("Chewy-Regular", 30);
+    private final BitmapFont heading = font("Chewy-Regular", 46);
+    private final BitmapFont controlHelp = font("JetBrainsMono-Regular", 16);
 
     final LabelStyle title = new LabelStyle(heading, INK);
     final LabelStyle paragraph = new LabelStyle(body, INK);
-    final LabelStyle helpText = new LabelStyle(small, INK);
+    final LabelStyle helpText = new LabelStyle(controlHelp, INK);
+    final LabelStyle compact = new LabelStyle(small, INK);
     final LabelStyle secondary = new LabelStyle(small, MUTED);
     final LabelStyle highlight = new LabelStyle(small, AMBER);
     final LabelStyle metric = new LabelStyle(value, INK);
-    final Drawable scrim = fill(0x100B0BCD);
-    final Drawable surface = fill(0x241916FC);
-    final Drawable outline = fill(0x66483AFF);
+    final Drawable scrim = fill(0x130C1DBD);
+    final Drawable hud = PanelArt.plum(11, 10, 4.3f, this::texture);
+    final Drawable menu = PanelArt.plum(15, 18, 5.8f, this::texture);
+    final Drawable pauseCard = PanelArt.plum(16, 26, 7.8f, this::texture);
     final Drawable rail = fill(0xF8A154FF);
     final Drawable menuLine = fill(0xF5EDE6FF);
-    final Drawable fullHeart = new TextureRegionDrawable(new TextureRegion(fullHeartTexture));
-    final Drawable emptyHeart = new TextureRegionDrawable(new TextureRegion(emptyHeartTexture));
+    final Drawable fullHeart = new TextureRegionDrawable(heartTexture(true));
+    final Drawable emptyHeart = new TextureRegionDrawable(heartTexture(false));
     final ButtonStyle buttons = buttonStyle();
     final ButtonStyle pauseButton = pauseButtonStyle();
 
     private ButtonStyle buttonStyle() {
-        ButtonStyle style = new ButtonStyle(fill(0x32231FFF), fill(0x73432CFF), fill(0x573829FF));
-        style.over = fill(0x4B332AFF);
-        style.checkedOver = fill(0x684432FF);
+        Drawable selected = PanelArt.raised(0x70465DFF, 0xFFD5ABFF, 0xC87D88FF, 9, 9, 4.8f, this::texture);
+        ButtonStyle style = raisedButton(
+                raised(0x3B2E4DFF, 0x9D85BAFF, 0x655182FF, 9, 5),
+                raised(0x57364AFF, 0xDE9E8AFF, 0x956579FF, 9, 2), selected);
+        style.over = raised(0x503C65FF, 0xC8ACE8FF, 0x7D5F9DFF, 9, 5);
+        style.checkedOver = PanelArt.raised(0x7A5068FF, 0xFFE8C0FF, 0xD48C93FF, 9, 9, 4.8f, this::texture);
+        style.checkedOffsetY = 5;
         return style;
     }
 
     private ButtonStyle pauseButtonStyle() {
-        ButtonStyle style = new ButtonStyle(fill(0x714631FF), fill(0xA26642FF), null);
-        style.over = fill(0x8C563AFF);
+        ButtonStyle style = raisedButton(
+                raised(0x70465FFF, 0xFFC7A5FF, 0xAC6B81FF, 10, 6),
+                raised(0x60394FFF, 0xF1AA93FF, 0x97617AFF, 10, 2), null);
+        style.over = raised(0x81556CFF, 0xFFE2BDFF, 0xB6778CFF, 10, 6);
+        return style;
+    }
+
+    private static ButtonStyle raisedButton(Drawable up, Drawable down, Drawable checked) {
+        ButtonStyle style = new ButtonStyle(up, down, checked);
+        style.unpressedOffsetX = -1;
+        style.unpressedOffsetY = 3;
+        style.checkedOffsetX = -1;
+        style.checkedOffsetY = 3;
         style.pressedOffsetY = -1;
         return style;
+    }
+
+    private Drawable raised(int face, int rim, int side, int radius, int depth) {
+        return PanelArt.raised(face, rim, side, radius, depth, this::texture);
     }
 
     private Drawable fill(int rgba) {
         return white.tint(new Color(rgba));
     }
 
-    private static Texture whitePixel() {
+    private Texture whitePixel() {
         Pixmap pix = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         try {
             pix.setColor(Color.WHITE);
             pix.fill();
-            return new Texture(pix);
+            return texture(pix);
         } finally {
             pix.dispose();
         }
     }
 
-    private static Texture heartTexture(boolean filled) {
+    private Texture heartTexture(boolean filled) {
         int size = 64;
         int rim = filled ? 0xC94454FF : 0x9B6570FF;
         int center = filled ? 0xFF6874FF : 0x382628FF;
@@ -96,9 +116,7 @@ final class OverlayTheme implements Disposable {
                     }
                 }
             }
-            Texture texture = new Texture(pix);
-            texture.setFilter(TextureFilter.Linear, TextureFilter.Linear);
-            return texture;
+            return texture(pix);
         } finally {
             pix.dispose();
         }
@@ -109,9 +127,16 @@ final class OverlayTheme implements Disposable {
         return curve * curve * curve <= x * x * y * y * y;
     }
 
+    private Texture texture(Pixmap pixels) {
+        Texture texture = new Texture(pixels);
+        texture.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+        textures.add(texture);
+        return texture;
+    }
+
     private static BitmapFont font(String face, int size) {
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(
-                Gdx.files.classpath("fonts/JetBrainsMono-" + face + ".ttf"));
+                Gdx.files.classpath("fonts/" + face + ".ttf"));
         try {
             var params = new FreeTypeFontGenerator.FreeTypeFontParameter();
             params.size = size;
@@ -125,12 +150,13 @@ final class OverlayTheme implements Disposable {
 
     @Override
     public void dispose() {
+        controlHelp.dispose();
         heading.dispose();
         value.dispose();
         small.dispose();
         body.dispose();
-        emptyHeartTexture.dispose();
-        fullHeartTexture.dispose();
-        pixel.dispose();
+        for (Texture texture : textures) {
+            texture.dispose();
+        }
     }
 }

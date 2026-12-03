@@ -6,14 +6,12 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.scenes.scene2d.ui.Button.ButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
-import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
@@ -32,30 +30,34 @@ final class LobbyTheme implements Disposable {
     private static final int LAVENDER = 0xE5D7FBFF;
     private final Array<Texture> textures = new Array<>();
     private final Array<BitmapFont> fonts = new Array<>();
-    private final BitmapFont small = font("Regular", 15, false);
-    private final BitmapFont body = font("Bold", 20, false);
-    private final BitmapFont large = font("Bold", 29, false);
-    private final BitmapFont display = font("Bold", 54, true);
+    private final BitmapFont small = font("Fredoka-Medium", 17, false);
+    private final BitmapFont choice = font("Chewy-Regular", 20, false);
+    private final BitmapFont body = font("Chewy-Regular", 23, false);
+    private final BitmapFont large = font("Chewy-Regular", 32, false);
+    private final BitmapFont display = font("Chewy-Regular", 54, true);
+    private final BitmapFont code = font("JetBrainsMono-Regular", 15, false);
 
     final LabelStyle primaryText = style(body, PLUM);
     final LabelStyle primaryKey = style(small, PLUM);
     final LabelStyle action = style(body, INK);
     final LabelStyle option = style(small, INK);
+    final LabelStyle choiceText = style(choice, INK);
     final LabelStyle muted = style(small, 0xCBBBDDFF);
     final LabelStyle warning = style(small, 0xFFC5B4FF);
     final LabelStyle section = style(small, LAVENDER);
     final LabelStyle heading = style(large, INK);
     final LabelStyle displayTitle = style(display, INK);
     final LabelStyle displayAccent = style(display, LAVENDER);
-    final Drawable menu = raisedPanel(0x251A3AFA, 0xB897E7FF, 0x513573FF, 16, 10);
+    final Drawable menu = PanelArt.plum(15, 15, 5.0f, this::texture);
     final Drawable modalShade = solid(0x140B21AF);
-    final Drawable hero = raisedPanel(0x2F224CBF, 0xD4B5FCFF, 0x654392FF, 16, 12);
-    final Drawable heroCaption = raisedPanel(0x2D2047F7, 0x9B7FC5FF, 0x3F2C5FFF, 12, 5);
+    final Drawable hero = PanelArt.raised(0x2F224BDD, 0xE0B7FAFF, 0xA369C4FF, 16, 16, 5.5f, this::texture);
+    final Drawable heroCaption = PanelArt.plum(11, 6, 3.4f, this::texture);
     final Drawable primaryHint = panel(0x3A5C4931, 0x3A5C4948, 8, 11);
     final Drawable spotlight = spotlight();
     final Drawable playIcon = icon(false);
     final Drawable wardrobeIcon = icon(true);
-    final Drawable wardrobeContents = panel(0x382949D9, 0x6A5184B5);
+    final Drawable wardrobeContents = raisedPanel(0x352542FF, 0xB893D0FF, 0x70528FFF, 10, 5);
+    final Drawable mapGrid = PanelArt.raised(0x352749FF, 0x977DB1FF, 0x594172FF, 6, 3, 2.3f, this::texture);
     final TextFieldStyle hexInput = hexInputStyle();
     final SliderStyle volumeSlider = volumeSliderStyle();
     private final Drawable[] skins = Arrays.stream(Skin.values()).map(this::skinArtwork).toArray(Drawable[]::new);
@@ -97,22 +99,26 @@ final class LobbyTheme implements Disposable {
         return buttons(base, hover, down, edge, focus, false);
     }
 
-    private ButtonStyle buttons(int base, int hover, int down, int edge, int focus, boolean raised) {
-        Drawable normal = panel(base, edge, 15, 18, raised);
-        Drawable selected = panel(hover, MINT, 15, 18, raised);
-        ButtonStyle style = new ButtonStyle(normal, panel(down, focus), selected);
-        style.over = panel(hover, edge, 15, 18, raised);
-        style.focused = panel(base, focus, 15, 18, raised);
-        style.checkedFocused = panel(hover, focus, 15, 18, raised);
+    private ButtonStyle buttons(int base, int hover, int down, int edge, int focus, boolean prominent) {
+        int radius = prominent ? 11 : 7;
+        int depth = prominent ? 9 : 5;
+        Drawable normal = raisedPanel(base, edge, down, radius, depth);
+        Drawable selected = raisedPanel(hover, MINT, down, radius, depth + 1);
+        ButtonStyle style = new ButtonStyle(normal, raisedPanel(down, focus, down, radius, 2), selected);
+        style.over = raisedPanel(hover, edge, down, radius, depth);
+        style.focused = raisedPanel(base, focus, down, radius, depth);
+        style.checkedFocused = raisedPanel(hover, focus, down, radius, depth + 1);
         style.checkedOver = selected;
-        style.pressedOffsetY = -2;
+        style.unpressedOffsetY = prominent ? 4 : 3;
+        style.checkedOffsetY = style.unpressedOffsetY;
+        style.pressedOffsetY = -1;
         return style;
     }
 
     private TextFieldStyle hexInputStyle() {
         Drawable cursor = solid(INK);
         cursor.setMinWidth(2);
-        TextFieldStyle style = new TextFieldStyle(small, new Color(INK), cursor,
+        TextFieldStyle style = new TextFieldStyle(code, new Color(INK), cursor,
                 solid(0x7E599EFF), panel(0x261C38FF, 0x8C72AEFF, 8, 11));
         style.focusedBackground = panel(0x2D2142FF, FOCUS, 8, 11);
         return style;
@@ -121,7 +127,7 @@ final class LobbyTheme implements Disposable {
     private SliderStyle volumeSliderStyle() {
         Drawable track = panel(0x231734FF, 0x6B5288FF, 5, 7);
         track.setMinHeight(15);
-        Drawable knob = panel(0x72D7CBFF, 0xC1FFF2FF, 9, 11);
+        Drawable knob = raisedPanel(0x72D7CBFF, 0xC1FFF2FF, 0x529990FF, 6, 3);
         knob.setMinWidth(27);
         knob.setMinHeight(27);
         SliderStyle style = new SliderStyle(track, knob);
@@ -140,92 +146,15 @@ final class LobbyTheme implements Disposable {
         }
     }
 
-    private Drawable panel(int fill, int border) {
-        return panel(fill, border, 15, 18);
-    }
-
     private Drawable panel(int fill, int border, int radius, int inset) {
-        return panel(fill, border, radius, inset, false);
-    }
-
-    private Drawable panel(int fill, int border, int radius, int inset, boolean raised) {
-        return unsizedPatch(patchTexture(fill, border, radius, raised), inset, inset, inset, inset);
+        return PanelArt.patch(patchTexture(fill, border, radius), inset, inset, inset, inset);
     }
 
     private Drawable raisedPanel(int faceRgba, int rimRgba, int sideRgba, int radius, int depth) {
-        int size = 76;
-        float inset = 3;
-        int offsetX = Math.round(depth * .62f);
-        float right = size - 5 - offsetX;
-        float bottom = size - 6 - depth;
-        var face = new Color(faceRgba);
-        var rim = new Color(rimRgba);
-        var side = new Color(sideRgba);
-        var shadow = new Color(0x120A22FF);
-        var pixel = new Color();
-        var bevel = new Color();
-        var faceShade = new Color();
-        Pixmap pixels = new Pixmap(size, size, Pixmap.Format.RGBA8888);
-        try {
-            pixels.setBlending(Pixmap.Blending.None);
-            for (int row = 0; row < size; row++) {
-                float y = row + .5f;
-                float lightOnFace = 1 + .25f * Math.max(0, 1 - (y - inset) / 13)
-                        - .16f * Math.max(0, 1 - (bottom - y) / 10);
-                faceShade.set(face).mul(lightOnFace, lightOnFace, lightOnFace, 1);
-                for (int col = 0; col < size; col++) {
-                    float x = col + .5f;
-                    float distance = roundedDistance(x, y, inset, right, bottom, radius);
-                    float sideDistance = Math.max(
-                            roundedDistance(x - offsetX, y - depth, inset, right, bottom, radius),
-                            roundedDistance(x - offsetX * .5f, y - depth * .5f, inset, right, bottom, radius));
-                    pixel.set(shadow);
-                    float shadowDistance = roundedDistance(x - offsetX - 1, y - depth - 2,
-                            inset, right, bottom, radius);
-                    pixel.a = .68f * Math.clamp((shadowDistance + 2.5f) / 3, 0, 1);
-                    if (sideDistance > -.5f) {
-                        float depthShade = Math.clamp(.79f + .019f * (bottom - y), .49f, .96f);
-                        bevel.set(side).mul(depthShade, depthShade, depthShade, 1);
-                        pixel.lerp(bevel, Math.clamp(sideDistance + .5f, 0, 1));
-                    }
-                    if (distance > -.5f) {
-                        float tangentX = Math.max(0, x - right + radius) - Math.max(0, inset + radius - x);
-                        float tangentY = Math.max(0, y - bottom + radius) - Math.max(0, inset + radius - y);
-                        float light = Math.clamp(.57f - (.22f * tangentX + .29f * tangentY) / radius, 0, 1);
-                        float glint = .32f * light * Math.max(0, 1 - Math.abs(distance - 1.3f));
-                        bevel.set(side).lerp(rim, light).lerp(Color.WHITE, glint);
-                        bevel.lerp(faceShade, Math.clamp((distance - 3.5f) / 1.6f, 0, 1));
-                        pixel.lerp(bevel, Math.clamp(distance + .5f, 0, 1));
-                    }
-                    pixels.drawPixel(col, row, Color.rgba8888(pixel));
-                }
-            }
-            return unsizedPatch(texture(pixels), radius + 4, radius + 6 + offsetX,
-                    radius + 4, radius + 7 + depth);
-        } finally {
-            pixels.dispose();
-        }
+        return PanelArt.raised(faceRgba, rimRgba, sideRgba, radius, depth, this::texture);
     }
 
-    private static float roundedDistance(float x, float y, float inset, float right, float bottom, float radius) {
-        float dx = Math.max(0, Math.max(inset + radius - x, x - right + radius));
-        float dy = Math.max(0, Math.max(inset + radius - y, y - bottom + radius));
-        return radius - (float) Math.sqrt(dx * dx + dy * dy);
-    }
-
-    private static Drawable unsizedPatch(Texture texture, int left, int right, int top, int bottom) {
-        NinePatchDrawable patch = new NinePatchDrawable(new NinePatch(texture, left, right, top, bottom));
-        patch.setLeftWidth(0);
-        patch.setRightWidth(0);
-        patch.setTopHeight(0);
-        patch.setBottomHeight(0);
-        // Buttons choose their size from content and the cells that contain them.
-        patch.setMinWidth(0);
-        patch.setMinHeight(0);
-        return patch;
-    }
-
-    private Texture patchTexture(int fillRgba, int borderRgba, float radius, boolean raised) {
+    private Texture patchTexture(int fillRgba, int borderRgba, float radius) {
         int size = 54;
         var fill = new Color(fillRgba);
         var border = new Color(borderRgba);
@@ -240,11 +169,6 @@ final class LobbyTheme implements Disposable {
                     float cornerY = Math.max(0, Math.abs(y + .5f - center) - (center - radius - 1));
                     float distance = radius - (float) Math.sqrt(cornerX * cornerX + cornerY * cornerY);
                     pixel.set(border).lerp(fill, Math.clamp(distance - 1.4f, 0, 1));
-                    if (raised && y > size - 8) {
-                        pixel.mul(.69f, .68f, .78f, 1);
-                    } else if (raised && y < 8) {
-                        pixel.lerp(Color.WHITE, .16f);
-                    }
                     pixel.a *= Math.clamp(distance + .5f, 0, 1);
                     pixmap.drawPixel(x, y, Color.rgba8888(pixel));
                 }
@@ -404,7 +328,7 @@ final class LobbyTheme implements Disposable {
     }
 
     private BitmapFont font(String face, int size, boolean title) {
-        var generator = new FreeTypeFontGenerator(Gdx.files.classpath("fonts/JetBrainsMono-" + face + ".ttf"));
+        var generator = new FreeTypeFontGenerator(Gdx.files.classpath("fonts/" + face + ".ttf"));
         try {
             var settings = new FreeTypeFontGenerator.FreeTypeFontParameter();
             settings.size = size;

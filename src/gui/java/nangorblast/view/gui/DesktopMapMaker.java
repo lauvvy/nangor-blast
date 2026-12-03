@@ -88,7 +88,7 @@ final class DesktopMapMaker implements Disposable {
         stage.addActor(root);
         Table panel = new Table();
         panel.setBackground(theme.menu);
-        panel.pad(15, 20, 22, 24);
+        panel.pad(15, 20, 30, 24);
         root.add(panel).width(578);
 
         Table heading = new Table();
@@ -123,8 +123,8 @@ final class DesktopMapMaker implements Disposable {
 
     private void buildGrid() {
         grid.setName("map-grid");
-        grid.setBackground(theme.wardrobeContents);
-        grid.pad(3);
+        grid.setBackground(theme.mapGrid);
+        grid.pad(6, 6, 10, 9);
         focusOrder.add(grid);
         for (Brush choice : Brush.values()) {
             Color fill = new Color(choice.color);

@@ -113,17 +113,17 @@ final class LobbyMenu implements Disposable {
         root.setFillParent(true);
         stage.addActor(root);
         actions.setBackground(theme.menu);
-        actions.pad(16, 18, 26, 24);
+        actions.pad(16, 18, 31, 24);
         arenaError.setWrap(true);
         arenaError.setName("lobby-map-error");
         installHexInput();
         hero.setBackground(theme.hero);
-        hero.pad(16, 18, 27, 25);
+        hero.pad(16, 18, 33, 25);
         hero.add(avatarSlot).grow().row();
         installRotation();
         Table caption = new Table();
         caption.setBackground(theme.heroCaption);
-        caption.pad(9, 14, 14, 17);
+        caption.pad(9, 14, 17, 17);
         caption.add(avatarName).growX().left().padBottom(1);
         caption.add(rotateHint).right().padLeft(8).row();
         caption.add(outfit).colspan(2).left();
@@ -484,14 +484,14 @@ final class LobbyMenu implements Disposable {
             Button button = makeButton(theme.wardrobeTab, "customize-tab-" + tab.name(),
                     () -> selectTab(tab), ignored -> wardrobeTab == tab);
             button.pad(0, 6, 0, 6);
-            button.add(new Label(tab.label, theme.option)).center();
+            button.add(new Label(tab.label, theme.choiceText)).center();
             tabs.add(button).uniformX().growX().height(39).pad(0, 2, 0, 2);
         }
         actions.add(tabs).growX().padBottom(12).row();
 
         Table contents = new Table();
         contents.setBackground(theme.wardrobeContents);
-        contents.pad(11, 10, 10, 10);
+        contents.pad(11, 12, 15, 14);
         switch (wardrobeTab) {
             case SKIN -> buildSkins(contents);
             case COLOR -> buildColor(contents);
@@ -508,7 +508,7 @@ final class LobbyMenu implements Disposable {
             boolean second = player == 2;
             Button button = makeButton(theme.playerSelector, "customize-player-" + player,
                     () -> selectPlayer(second), ignored -> editingPlayerTwo == second);
-            button.add(new Label("Player " + player, theme.option));
+            button.add(new Label("Player " + player, theme.choiceText));
             players.add(button).uniformX().growX().height(38).pad(0, 2, 0, 2);
         }
         actions.add(players).growX().padBottom(9).row();
@@ -606,7 +606,7 @@ final class LobbyMenu implements Disposable {
     private void addOption(Table options, Button option, String label, Drawable icon) {
         option.pad(8, 3, 8, 3);
         option.add(new Image(icon)).size(42).center().padBottom(8).row();
-        option.add(new Label(label, theme.option)).center();
+        option.add(new Label(label, theme.choiceText)).center();
         options.add(option).height(98).uniformX().growX().pad(0, 3, 0, 3);
     }
 
