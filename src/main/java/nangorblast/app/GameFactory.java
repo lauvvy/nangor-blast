@@ -33,10 +33,6 @@ public final class GameFactory {
     public static final Path KEY_BINDINGS = ConfigPaths.file("keybindings.properties");
     public static final Path MAP_FILE = ConfigPaths.file("maps", "red-mountain.txt");
 
-    // Specification defaults until M-05 supplies game.properties.
-    static final double PLAYER_SPEED = 4.0;
-    static final double TIME_LIMIT = 300.0;
-
     private GameFactory() {
     }
 

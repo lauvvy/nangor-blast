@@ -16,6 +16,7 @@ import nangorblast.engine.GameSystem;
 import nangorblast.engine.PlayerSystem;
 import nangorblast.input.Action;
 import nangorblast.input.Command;
+import nangorblast.mapio.GameConfig;
 import nangorblast.model.Entity;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
@@ -112,7 +113,8 @@ class MvpZeroTest {
         GameWorld fresh = GameFactory.newWorld(); // what Main builds for Restart and Main Menu
         assertEquals(Player.START_LIVES, fresh.player().lives());
         assertEquals(0, fresh.score());
-        assertEquals(GameFactory.TIME_LIMIT, fresh.timeLeft());
+        double configuredTimeLimit = GameConfig.load(ConfigPaths.file("game.properties")).timeLimit();
+        assertEquals(configuredTimeLimit, fresh.timeLeft());
         assertEquals(new Position(1, 1), fresh.player().position());
         assertEquals(GameState.MENU, fresh.state());
         assertEquals(world.entities().size(), fresh.entities().size(), "every block, enemy, and exit is back");
@@ -151,16 +153,40 @@ class MvpZeroTest {
     }
 
     private void contactEnemy() {
-        Entity enemy = world.entities().stream()
-                .filter(entity -> entity.kind() == EntityKind.NORMAL_ENEMY && entity.position().col() == 1)
-                .findFirst().orElseThrow();
-        Position below = new Position(1, 8);
-        if (enemy.position().row() == 8) {
-            world.player().moveTo(new Position(1, 7));
-            tick(Action.MOVE_DOWN);
-        } else {
-            world.player().moveTo(below);
-            tick(Action.MOVE_UP);
+        for (Entity enemy : world.entities()) {
+            if (enemy.kind() != EntityKind.NORMAL_ENEMY) {
+                continue;
+            }
+
+            Position target = enemy.position();
+            Position left = new Position(target.col() - 1, target.row());
+            if (!world.isBlockedFor(world.player(), left)) {
+                world.player().moveTo(left);
+                tick(Action.MOVE_RIGHT);
+                return;
+            }
+
+            Position right = new Position(target.col() + 1, target.row());
+            if (!world.isBlockedFor(world.player(), right)) {
+                world.player().moveTo(right);
+                tick(Action.MOVE_LEFT);
+                return;
+            }
+
+            Position above = new Position(target.col(), target.row() - 1);
+            if (!world.isBlockedFor(world.player(), above)) {
+                world.player().moveTo(above);
+                tick(Action.MOVE_DOWN);
+                return;
+            }
+
+            Position below = new Position(target.col(), target.row() + 1);
+            if (!world.isBlockedFor(world.player(), below)) {
+                world.player().moveTo(below);
+                tick(Action.MOVE_UP);
+                return;
+            }
         }
+        throw new AssertionError("No normal enemy has a free adjacent tile for the contact test");
     }
 }

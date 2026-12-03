@@ -9,6 +9,7 @@ import nangorblast.core.GameState;
 import nangorblast.core.InvalidMapException;
 import nangorblast.core.Position;
 import nangorblast.mapio.EntityFactory;
+import nangorblast.mapio.GameConfig;
 import nangorblast.mapio.MapLoader;
 import nangorblast.model.GameWorld;
 import nangorblast.model.boss.Hades;
@@ -23,47 +24,71 @@ final class RedMountainWorld {
     private RedMountainWorld() {
     }
 
+    private static boolean isRedMountain(Path file) {
+        return file.toAbsolutePath().normalize()
+                .equals(GameFactory.MAP_FILE.toAbsolutePath().normalize());
+    }
+
     static GameWorld load(Path file, String name, Random random) {
-        // Filled before parse invokes the creators. Each PatrolBehavior copies its path.
+        GameConfig config = readConfig();
         List<String> rows = new ArrayList<>();
-        EntityFactory entities = new EntityFactory(GameFactory.PLAYER_SPEED,
-                position -> new NormalEnemy(position, new PatrolBehavior(initialPatrol(rows, position))),
-                Hades::new, LavaTile::new);
-        MapLoader loader = new MapLoader(entities, GameFactory.TIME_LIMIT);
+
+        EntityFactory entities;
+        if (isRedMountain(file)) {
+            entities = new EntityFactory(config, Hades::new, LavaTile::new);
+        } else {
+            entities = new EntityFactory(config.playerSpeed(),
+                    position -> new NormalEnemy(position,
+                            new PatrolBehavior(initialPatrol(rows, position)),
+                            config.enemySpeed()),
+                    Hades::new, LavaTile::new);
+        }
+
+        MapLoader loader = new MapLoader(entities, config.timeLimit());
         rows.addAll(loader.readRows(file));
         try {
-            GameWorld world = loader.parse(name, rows, random);
-            world.setState(GameState.MENU);
-            return world;
+            return menu(loader.parse(name, rows, random), config);
         } catch (InvalidMapException ex) {
             throw new InvalidMapException("Invalid map file '" + file + "': " + ex.getMessage(), ex);
         }
     }
 
-    static GameWorld loadCustom(Path map) {
-        return menu(customLoader().load(map, new Random()));
+    static GameWorld loadCustom(Path file) {
+        if (isRedMountain(file)) {
+            return load(file, "Red Mountain", new Random());
+        }
+
+        GameConfig config = readConfig();
+        return menu(customLoader(config).load(file, new Random()), config);
     }
 
     static GameWorld preview(String name, List<String> rows) {
-        return menu(customLoader().parse(name, rows, new Random()));
+        GameConfig config = readConfig();
+        return menu(customLoader(config).parse(name, rows, new Random()), config);
     }
 
-    private static MapLoader customLoader() {
-        EntityFactory entities = new EntityFactory(GameFactory.PLAYER_SPEED,
-                position -> new NormalEnemy(position, new ChaseBehavior(new PatrolBehavior(List.of(position)))),
+    private static GameConfig readConfig() {
+        return GameConfig.load(ConfigPaths.file("game.properties"));
+    }
+
+    private static MapLoader customLoader(GameConfig config) {
+        EntityFactory entities = new EntityFactory(config.playerSpeed(),
+                position -> new NormalEnemy(position,
+                        new ChaseBehavior(new PatrolBehavior(List.of(position))),
+                        config.enemySpeed()),
                 Hades::new, LavaTile::new);
-        return new MapLoader(entities, GameFactory.TIME_LIMIT);
+        return new MapLoader(entities, config.timeLimit());
     }
 
-    private static GameWorld menu(GameWorld world) {
+    private static GameWorld menu(GameWorld world, GameConfig config) {
+        world.setPowerUpDropChance(config.dropChance());
         world.setState(GameState.MENU);
         return world;
     }
 
     /**
-     * Bootstrap route data until M-05 supplies explicit patrol paths and the Chase split.
-     * Pick a free adjacent terrain cell; the real PatrolBehavior handles movement and turns.
-     * A boxed-in enemy keeps a one-cell path until its surroundings become configurable.
+     * Picks a neighboring patrol tile for layouts without configured Red Mountain routes.
+     * An enemy with no available neighboring tile stays at its spawn.
      */
     private static List<Position> initialPatrol(List<String> rows, Position spawn) {
         for (Direction direction : Direction.values()) {

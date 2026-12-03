@@ -111,12 +111,17 @@ the file path to the error. Unreadable files retain their I/O cause.
 The loader returns a playable world only after validation and entity
 placement succeed.
 
+`MapLoader` validates the layout before `EntityFactory` places its entities.
+For the shipped Red Mountain map, the factory also checks that each
+configured route starts at the corresponding `E` spawn and follows
+adjacent, walkable tiles.
+
 ## CLI and desktop integration
 
 `GameFactory` loads this map through `MapLoader` on CLI startup, Restart,
 and Main Menu. The CLI reports a failed rule and the file path and exits
-with status 1. The distribution includes editable map and key binding
-files under `config/`. A file under the current working directory's
+with status 1. The distribution includes editable map, key binding, and
+game configuration files under `config/`. A file under the working directory's
 `config/` takes priority over the corresponding packaged file.
 
 Desktop **Start Game** loads [Red Mountain](red-mountain.txt). **Map Maker**
@@ -124,10 +129,21 @@ validates and previews custom layouts using the same map rules.
 
 The map defines player one's spawn. Co-op places player two on a free tile
 near that spawn after loading. Restart reuses the current map and player
-count. A map validation error on Start Game appears in the lobby.
+count. A map validation or configuration error on Start Game appears in
+the lobby.
 
-The game loads production `NormalEnemy`, `Hades`, and `LavaTile` entities
-from the loaded map. Lava follows a 3-second dormant phase,
-a 1-second warning, and a 1-second eruption. Each Normal Enemy patrols
-its spawn and a free adjacent tile when available. M-05
-supplies `GameConfig`, patrol paths, and the Patrol/Chase split.
+[Game configuration](../game.properties) supplies player speed, the time
+limit, and enemy speed for Red Mountain and custom layouts, including
+desktop **Play Test**. Enemy IDs 1–5 follow the `E` spawns from left to
+right, then top to bottom. Each `enemy.<id>.path` lists zero-based
+`col,row` coordinates for a Red Mountain enemy and begins at its spawn.
+The shipped `enemy.chaseIds=4,5` gives the fourth and fifth enemies Chase
+behavior. The other three follow their patrol routes. Desktop **Start Game**,
+`make run`, and `make run-map MAP=config/maps/red-mountain.txt` all use
+those routes for the shipped map.
+
+`enemy.speed` is measured in tiles per second and defaults to `2.0`.
+`powerUp.dropChance` controls the probability of an ordinary drop when
+a Destructible Block is destroyed. The range is `0` to `1` and the
+default is `0.30`. The last Destructible Block still drops a Remote
+Detonator if one is needed.

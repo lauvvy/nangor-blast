@@ -13,6 +13,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
+import nangorblast.core.ConfigLoadException;
 import nangorblast.core.GameState;
 import nangorblast.core.InvalidMapException;
 import nangorblast.input.Action;
@@ -216,8 +217,8 @@ public final class GuiPreview extends ApplicationAdapter {
             try {
                 startGame.accept(lobby.selectedPlayers());
                 lobby.showArenaError("");
-            } catch (InvalidMapException exception) {
-                lobby.showArenaError("Could not load the arena. Check the map files or try again.");
+            } catch (InvalidMapException | ConfigLoadException exception) {
+                lobby.showArenaError("Could not load the arena. " + exception.getMessage());
                 Gdx.app.error("GuiPreview", "Could not load the arena", exception);
             }
             return;

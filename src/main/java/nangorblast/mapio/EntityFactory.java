@@ -20,6 +20,9 @@ import nangorblast.model.Player;
 import nangorblast.model.block.DestructibleBlock;
 import nangorblast.model.block.IndestructibleBlock;
 import nangorblast.model.block.ReinforcedBlock;
+import nangorblast.model.enemy.ChaseBehavior;
+import nangorblast.model.enemy.NormalEnemy;
+import nangorblast.model.enemy.PatrolBehavior;
 import nangorblast.model.map.FloorTile;
 import nangorblast.model.map.Tile;
 import nangorblast.model.powerup.PowerUp;
@@ -29,6 +32,7 @@ import nangorblast.model.powerup.PowerUpType;
 public final class EntityFactory {
 
     private final double playerSpeed;
+    private final GameConfig config;
     private final Function<Position, ? extends Entity> enemyFactory;
     private final Function<Position, ? extends Entity> bossFactory;
     private final Function<Position, ? extends Entity> lavaFactory;
@@ -43,13 +47,37 @@ public final class EntityFactory {
             Function<Position, ? extends Entity> enemyFactory,
             Function<Position, ? extends Entity> bossFactory,
             Function<Position, ? extends Entity> lavaFactory) {
+        this(null, playerSpeed, enemyFactory, bossFactory, lavaFactory);
+    }
+
+    public EntityFactory(GameConfig config,
+            Function<Position, ? extends Entity> bossFactory,
+            Function<Position, ? extends Entity> lavaFactory) {
+        this(config, config.playerSpeed(),
+                position -> createEnemy(config, position), bossFactory, lavaFactory);
+    }
+
+    private EntityFactory(GameConfig config, double playerSpeed,
+            Function<Position, ? extends Entity> enemyFactory,
+            Function<Position, ? extends Entity> bossFactory,
+            Function<Position, ? extends Entity> lavaFactory) {
         if (!Double.isFinite(playerSpeed) || playerSpeed <= 0) {
             throw new IllegalArgumentException("playerSpeed must be finite and positive, got " + playerSpeed);
         }
+        this.config = config;
         this.playerSpeed = playerSpeed;
         this.enemyFactory = Objects.requireNonNull(enemyFactory, "enemyFactory");
         this.bossFactory = Objects.requireNonNull(bossFactory, "bossFactory");
         this.lavaFactory = Objects.requireNonNull(lavaFactory, "lavaFactory");
+    }
+
+    private static NormalEnemy createEnemy(GameConfig config, Position spawn) {
+        int id = config.enemyIdAt(spawn);
+        PatrolBehavior patrol = new PatrolBehavior(config.patrolPath(id));
+        if (config.isChaseEnemy(id)) {
+            return new NormalEnemy(spawn, new ChaseBehavior(patrol), config.enemySpeed());
+        }
+        return new NormalEnemy(spawn, patrol, config.enemySpeed());
     }
 
     /** Player zero with the model's initial lives, bomb capacity, and blast range. */
@@ -103,6 +131,9 @@ public final class EntityFactory {
         Position spawn = world.player().spawn();
         if (copy.get(spawn.row()).charAt(spawn.col()) != 'P') {
             throw new InvalidMapException("Map '" + world.mapName() + "': P does not match the world's player spawn");
+        }
+        if (config != null) {
+            config.validateRoutes(copy);
         }
         List<Entity> occupants = new ArrayList<>();
         List<Tile> terrain = new ArrayList<>();

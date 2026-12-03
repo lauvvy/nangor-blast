@@ -30,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
+import nangorblast.core.ConfigLoadException;
 import nangorblast.core.Direction;
 import nangorblast.core.InvalidMapException;
 import nangorblast.core.Position;
@@ -267,7 +268,7 @@ final class DesktopMapMaker implements Disposable {
     private void perform(Runnable work) {
         try {
             work.run();
-        } catch (InvalidMapException | IllegalArgumentException error) {
+        } catch (ConfigLoadException | InvalidMapException | IllegalArgumentException error) {
             setStatus(error.getMessage(), true);
         }
     }
