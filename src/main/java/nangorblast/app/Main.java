@@ -1,10 +1,12 @@
 package nangorblast.app;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import nangorblast.core.GameException;
 import nangorblast.core.GameState;
+import nangorblast.editor.MapMaker;
 import nangorblast.engine.GameLoop;
 import nangorblast.engine.GameFlow;
 import nangorblast.engine.GameFlow.Outcome;
@@ -33,31 +35,62 @@ public final class Main {
     private Main() {
     }
 
-    /** {@code --players 2} starts the two-player co-op game (B04). */
+    static final String USAGE = "Usage: nangor-blast [--players 1|2] [--map FILE] | --map-maker FILE";
+
+    /**
+     * What to start. {@code --players 2} is two-player co-op (B04), {@code --map FILE} plays a
+     * map file, and {@code --map-maker FILE} opens the Map Maker on a file (B03) instead.
+     */
+    record Options(int players, Path map, Path mapMaker) {
+    }
+
     public static void main(String[] args) {
-        int players;
+        Options options;
         try {
-            players = players(args);
+            options = options(args);
         } catch (IllegalArgumentException e) {
             fail(e.getMessage());
             System.exit(2);
             return;
         }
-        int status = run(players);
+        int status = options.mapMaker() != null
+                ? MapMaker.run(options.mapMaker())
+                : run(options.players(), options.map());
         if (status != 0) {
             System.exit(status);
         }
     }
 
+    static Options options(String... args) {
+        int players = 1;
+        Path map = null;
+        Path mapMaker = null;
+        for (int i = 0; i < args.length; i += 2) {
+            if (i + 1 >= args.length) {
+                throw new IllegalArgumentException(USAGE);
+            }
+            String value = args[i + 1];
+            switch (args[i]) {
+                case "--players" -> {
+                    if (!value.equals("1") && !value.equals("2")) {
+                        throw new IllegalArgumentException(USAGE);
+                    }
+                    players = Integer.parseInt(value);
+                }
+                case "--map" -> map = Path.of(value);
+                case "--map-maker" -> mapMaker = Path.of(value);
+                default -> throw new IllegalArgumentException(USAGE);
+            }
+        }
+        if (mapMaker != null && (map != null || players != 1)) {
+            throw new IllegalArgumentException(USAGE);
+        }
+        return new Options(players, map, mapMaker);
+    }
+
     /** The player count from the arguments: 1 by default, or {@code --players 1|2}. */
     static int players(String... args) {
-        if (args.length == 0) {
-            return 1;
-        }
-        if (args.length == 2 && args[0].equals("--players") && (args[1].equals("1") || args[1].equals("2"))) {
-            return Integer.parseInt(args[1]);
-        }
-        throw new IllegalArgumentException("Usage: nangor-blast [--players 1|2]");
+        return options(args).players();
     }
 
     /** Runs the game in the system terminal. Returns the process exit status. */
@@ -66,10 +99,17 @@ public final class Main {
     }
 
     static int run(int players) {
+        return run(players, null);
+    }
+
+    static int run(int players, Path map) {
         LOG.info("Nangor Blast starting");
         int status = 0;
         try {
             KeyBindings bindings = KeyBindings.load(GameFactory.KEY_BINDINGS);
+            if (map != null) {
+                GameFactory.loadMap(map); // report an invalid file before taking over the terminal
+            }
             try (Terminal terminal = TerminalBuilder.builder().system(true).build()) {
                 LOG.info("Terminal type={} size={}", terminal.getType(), terminal.getSize());
                 if (terminal.getType().startsWith(Terminal.TYPE_DUMB)) {
@@ -77,7 +117,7 @@ public final class Main {
                             + "). Run the game in Windows Terminal, PowerShell, or a Unix terminal.");
                     return 1;
                 }
-                play(terminal, bindings, players);
+                play(terminal, bindings, players, map);
             }
         } catch (GameException e) {
             fail(e.getMessage()); // raised before play starts or after the terminal is restored
@@ -102,6 +142,10 @@ public final class Main {
     }
 
     static void play(Terminal terminal, KeyBindings bindings, int players) throws InterruptedException {
+        play(terminal, bindings, players, null);
+    }
+
+    static void play(Terminal terminal, KeyBindings bindings, int players, Path map) throws InterruptedException {
         BlockingQueue<Outcome> outcomes = new LinkedBlockingQueue<>();
         terminal.handle(Terminal.Signal.INT, signal -> outcomes.offer(Outcome.QUIT));
         Attributes saved = terminal.enterRawMode();
@@ -111,7 +155,7 @@ public final class Main {
         try {
             Outcome next = Outcome.MENU;
             while (next != Outcome.QUIT) {
-                GameWorld world = GameFactory.newWorld(players);
+                GameWorld world = GameFactory.newWorld(players, map);
                 if (next == Outcome.RESTART) {
                     world.setState(GameState.PLAYING);
                 }
