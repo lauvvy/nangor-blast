@@ -1,0 +1,153 @@
+package nangorblast.app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Random;
+import nangorblast.core.EntityKind;
+import nangorblast.core.GameState;
+import nangorblast.core.InvalidMapException;
+import nangorblast.core.Position;
+import nangorblast.engine.enemy.EnemySystem;
+import nangorblast.model.Exit;
+import nangorblast.model.GameWorld;
+import nangorblast.model.Player;
+import nangorblast.model.block.DestructibleBlock;
+import nangorblast.model.block.IndestructibleBlock;
+import nangorblast.model.bomb.Bomb;
+import nangorblast.model.boss.Boss;
+import nangorblast.model.boss.Hades;
+import nangorblast.model.enemy.NormalEnemy;
+import nangorblast.model.enemy.PatrolBehavior;
+import nangorblast.model.explosion.Explosion;
+import nangorblast.model.map.LavaTile;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class RedMountainWorldTest {
+
+    @TempDir
+    Path temporary;
+
+    @Test
+    void defaultWorldLoadsTheFileWithProductionActorsBlocksAndFreshInitialState() {
+        Random random = new Random(42);
+        GameWorld world = GameFactory.newWorld(GameFactory.MAP_FILE, random);
+        assertEquals("Red Mountain", world.mapName());
+        assertEquals(14, world.width());
+        assertEquals(10, world.height());
+        assertEquals(GameState.MENU, world.state());
+        assertEquals(new Position(1, 1), world.player().spawn());
+        assertEquals(1, world.entities(Player.class).size());
+        assertEquals(5, world.entities(NormalEnemy.class).size());
+        assertTrue(world.entities(NormalEnemy.class).stream().allMatch(enemy -> enemy.health() == 1));
+        assertTrue(world.entities(NormalEnemy.class).stream().allMatch(enemy -> enemy.getBehavior() instanceof PatrolBehavior));
+        assertEquals(1, world.entities(Boss.class).size());
+        Hades boss = assertInstanceOf(Hades.class, world.entities(Boss.class).get(0));
+        assertEquals(new Position(9, 7), boss.position());
+        assertEquals(Boss.MAX_HEALTH, boss.health());
+        assertFalse(boss.isVulnerable());
+        assertEquals(4, world.entities(DestructibleBlock.class).size());
+        assertFalse(world.entities(IndestructibleBlock.class).isEmpty());
+        assertEquals(new Position(12, 1), world.entities(Exit.class).get(0).position());
+        assertFalse(world.entities(Exit.class).get(0).isOpen());
+        assertEquals(8, world.map().lavaTiles().size());
+        for (var lava : world.map().lavaTiles()) {
+            assertInstanceOf(LavaTile.class, lava);
+            assertEquals(EntityKind.LAVA_DORMANT, lava.kind());
+            assertTrue(lava.isWalkable());
+            assertEquals(List.of(lava), world.entitiesAt(lava.position()));
+        }
+        assertEquals(300.0, world.timeLeft());
+        assertEquals(0, world.score());
+        assertEquals(3, world.player().lives());
+        assertEquals(1, world.player().bombCapacity());
+        assertEquals(1, world.player().blastRange());
+        assertEquals(4.0, world.player().speed());
+        assertTrue(world.entities(Bomb.class).isEmpty());
+        assertTrue(world.entities(Explosion.class).isEmpty());
+        assertSame(random, world.random());
+    }
+
+    @Test
+    void eachSessionReadsTheCurrentFileRatherThanACachedOrBuiltInLayout() throws IOException {
+        Path map = temporary.resolve("reload.txt");
+        List<String> layout = Files.readAllLines(GameFactory.MAP_FILE, StandardCharsets.UTF_8);
+        Files.write(map, layout, StandardCharsets.UTF_8);
+        GameWorld first = GameFactory.newWorld(map, new Random(1));
+        first.player().moveTo(new Position(2, 1));
+        first.addScore(300);
+        first.reduceTime(100);
+        first.entities(Exit.class).get(0).open();
+
+        layout.set(1, "#.P.D...H..X.#");
+        Files.write(map, layout, StandardCharsets.UTF_8);
+        GameWorld next = GameFactory.newWorld(map, new Random(1));
+        assertEquals(new Position(1, 1), first.player().spawn());
+        assertEquals(new Position(2, 1), next.player().spawn());
+        assertEquals(new Position(11, 1), next.entities(Exit.class).get(0).position());
+        assertNotSame(first.player(), next.player());
+        assertNotSame(first.bus(), next.bus());
+        assertEquals(GameState.MENU, next.state());
+        assertEquals(0, next.score());
+        assertEquals(300.0, next.timeLeft());
+        assertFalse(next.entities(Exit.class).get(0).isOpen());
+    }
+
+    @Test
+    void bootstrapPatrolUsesTheLoadedTerrainAndSupportsAnInitialBom() throws IOException {
+        Path map = temporary.resolve("patrol.txt");
+        List<String> layout = Files.readAllLines(GameFactory.MAP_FILE, StandardCharsets.UTF_8);
+        layout.set(0, "###########.##");
+        layout.set(1, "#P..D...H..EX#");
+        layout.set(2, "#.##.##.H##..#");
+        Files.writeString(map, "\uFEFF" + String.join("\r\n", layout) + "\r\n", StandardCharsets.UTF_8);
+        GameWorld world = GameFactory.newWorld(map, new Random(1));
+        Position spawn = new Position(11, 1);
+        NormalEnemy enemy = world.firstAt(spawn, NormalEnemy.class).orElseThrow();
+        new EnemySystem().update(world, 0.05);
+        assertEquals(new Position(11, 0), enemy.position());
+        new EnemySystem().update(world, 0.5);
+        assertEquals(spawn, enemy.position());
+    }
+
+    @Test
+    void bootstrapPatrolDoesNotChooseAnotherSpawnOrABlock() throws IOException {
+        Path map = temporary.resolve("boxed.txt");
+        List<String> layout = Files.readAllLines(GameFactory.MAP_FILE, StandardCharsets.UTF_8);
+        layout.set(7, "#D..HE...B...#");
+        layout.set(8, "#EE.D....H...#");
+        Files.write(map, layout, StandardCharsets.UTF_8);
+        GameWorld world = GameFactory.newWorld(map, new Random(1));
+        Position spawn = new Position(1, 8);
+        NormalEnemy enemy = world.firstAt(spawn, NormalEnemy.class).orElseThrow();
+        new EnemySystem().update(world, 10);
+        assertEquals(spawn, enemy.position());
+    }
+
+    @Test
+    void unreadableMapsAndUnknownCharactersReportTheSelectedPath() throws IOException {
+        Path missing = temporary.resolve("missing.txt");
+        InvalidMapException unreadable = assertThrows(InvalidMapException.class,
+                () -> GameFactory.newWorld(missing, new Random(1)));
+        assertTrue(unreadable.getMessage().contains(missing.toString()));
+        assertInstanceOf(IOException.class, unreadable.getCause());
+
+        Path invalid = temporary.resolve("invalid.txt");
+        Files.writeString(invalid, "#####\n#P?X#\n#####\n", StandardCharsets.UTF_8);
+        InvalidMapException unknown = assertThrows(InvalidMapException.class,
+                () -> GameFactory.newWorld(invalid, new Random(1)));
+        assertTrue(unknown.getMessage().contains(invalid.toString()));
+        assertTrue(unknown.getMessage().contains("row 2, column 3"));
+    }
+}

@@ -136,6 +136,22 @@ class PlayerSystemTest {
     }
 
     @Test
+    void aHeldUpdateDoesNotLeaveABufferedStep() {
+        GameWorld world = world("P.......");
+        Command repeated = new Command(0, Action.MOVE_RIGHT, true);
+        tick(world, Action.MOVE_RIGHT);
+        tick(world);
+        system.handle(world, repeated);
+        for (int i = 0; i < 4; i++) {
+            tick(world);
+        }
+        assertEquals(new Position(1, 0), at(world));
+
+        system.handle(world, repeated);
+        assertEquals(new Position(2, 0), at(world));
+    }
+
+    @Test
     void aMoveTooEarlyIsDropped() {
         GameWorld world = world("P.......");
         tick(world, Action.MOVE_RIGHT);

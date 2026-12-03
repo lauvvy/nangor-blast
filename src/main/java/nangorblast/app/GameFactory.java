@@ -4,15 +4,15 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.BlockingQueue;
+import nangorblast.core.InvalidMapException;
+import nangorblast.core.Position;
 import nangorblast.engine.CommandHandler;
-import nangorblast.engine.enemy.EnemySystem;
-import nangorblast.engine.enemy.BossSystem;
 import nangorblast.engine.GameFlow;
 import nangorblast.engine.GameLoop;
 import nangorblast.engine.GameSystem;
 import nangorblast.engine.LifeSystem;
 import nangorblast.engine.PlayerSystem;
-import nangorblast.engine.RunStats;     // Bonus
+import nangorblast.engine.RunStats;
 import nangorblast.engine.SnapshotBuilder;
 import nangorblast.engine.TimerSystem;
 import nangorblast.engine.WinLoseSystem;
@@ -20,26 +20,22 @@ import nangorblast.engine.bomb.BombSystem;
 import nangorblast.engine.bomb.ExplosionSystem;
 import nangorblast.engine.bomb.PowerUpSystem;
 import nangorblast.engine.bomb.ScoreSystem;
+import nangorblast.engine.enemy.BossSystem;
+import nangorblast.engine.enemy.EnemySystem;
 import nangorblast.engine.hazard.HazardSystem;
-import nangorblast.core.GameState;
-import nangorblast.core.InvalidMapException;
-import nangorblast.core.Position;
 import nangorblast.input.Command;
-import nangorblast.mapio.EntityFactory;
-import nangorblast.mapio.MapLoader;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
-import nangorblast.model.boss.Hades;
-import nangorblast.model.enemy.ChaseBehavior;
-import nangorblast.model.enemy.NormalEnemy;
-import nangorblast.model.enemy.PatrolBehavior;
-import nangorblast.model.map.LavaTile;
-
 
 /** The composition root. Each member registers a system with one line in {@link #systems}. */
 public final class GameFactory {
 
-    public static final Path KEY_BINDINGS = Path.of("config", "keybindings.properties");
+    public static final Path KEY_BINDINGS = ConfigPaths.file("keybindings.properties");
+    public static final Path MAP_FILE = ConfigPaths.file("maps", "red-mountain.txt");
+
+    // Specification defaults until M-05 supplies game.properties.
+    static final double PLAYER_SPEED = 4.0;
+    static final double TIME_LIMIT = 300.0;
 
     private GameFactory() {
     }
@@ -49,36 +45,46 @@ public final class GameFactory {
         return newWorld(1);
     }
 
-    /** A new world for one or two players (B04). The second player starts beside the first. */
+    /** A new Red Mountain world for one or two local players. */
     public static GameWorld newWorld(int players) {
-        return newWorld(players, null);
+        return newWorld(MAP_FILE, "Red Mountain", new Random(), players);
     }
 
-    /**
-     * A new world for one or two players, from {@code map} when given (a file made with the
-     * Map Maker, B03), otherwise the built-in Red Mountain. Starts in the MENU state.
-     */
+    /** Loads fresh file contents for every session, preserving a caller's seeded Random. */
+    public static GameWorld newWorld(Path mapFile, Random random) {
+        return newWorld(mapFile, "Red Mountain", random, 1);
+    }
+
+    /** Starts a local game on a named layout using the same validated loader as the CLI. */
+    public static GameWorld newWorld(Path mapFile, String name, Random random, int players) {
+        validatePlayerCount(players);
+        return localPlayers(RedMountainWorld.load(mapFile, name, random), players);
+    }
+
+    /** Loads a saved Map Maker layout, or the default arena when no file was supplied. */
     public static GameWorld newWorld(int players, Path map) {
-        GameWorld world = map == null ? StandInMap.redMountain(new Random()) : loadMap(map);
-        if (players == 2) {
-            addSecondPlayer(world);
-        } else if (players != 1) {
+        if (map == null) {
+            return newWorld(players);
+        }
+        validatePlayerCount(players);
+        return localPlayers(loadMap(map), players);
+    }
+
+    /** Loads a validated saved layout with the Map Maker enemy strategy. */
+    public static GameWorld loadMap(Path map) {
+        return RedMountainWorld.loadCustom(map);
+    }
+
+    private static void validatePlayerCount(int players) {
+        if (players != 1 && players != 2) {
             throw new IllegalArgumentException("Nangor Blast is for 1 or 2 players, got " + players);
         }
-        return world;
     }
 
-    /**
-     * Loads and validates a map file with the real entities: chasing Normal Enemies that
-     * stand on their spawn until a player comes near, Hades, and Lava Tiles. An invalid file
-     * gives an {@link InvalidMapException} naming the path and the failed rule.
-     */
-    public static GameWorld loadMap(Path file) {
-        EntityFactory entities = new EntityFactory(StandInMap.PLAYER_SPEED,
-                position -> new NormalEnemy(position, new ChaseBehavior(new PatrolBehavior(List.of(position)))),
-                Hades::new, LavaTile::new);
-        GameWorld world = new MapLoader(entities, StandInMap.TIME_LIMIT).load(file);
-        world.setState(GameState.MENU);
+    private static GameWorld localPlayers(GameWorld world, int players) {
+        if (players == 2) {
+            addSecondPlayer(world);
+        }
         return world;
     }
 
@@ -96,10 +102,10 @@ public final class GameFactory {
      * calls this again with a new world, so no system keeps state from the last game.
      */
     public static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow) {
-        RunStats stats = RunStats.listenTo(world);  // Bonus   
-        flow.setSummary(stats::lines);              // Bonus
+        RunStats stats = RunStats.listenTo(world);
+        flow.setSummary(stats::lines);
         PlayerSystem players = new PlayerSystem();
-        ScoreSystem.attachTo(world); // F08, event driven
+        ScoreSystem.attachTo(world);
         return new GameLoop(world, commands, handlers(players, flow), systems(players),
                 GameLoop.DEFAULT_TICKS_PER_SECOND, GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
                 w -> SnapshotBuilder.build(w).withPanel(flow.panel()));

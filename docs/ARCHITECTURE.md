@@ -60,7 +60,7 @@ One owner per package. A member changes another member's package only with that 
 ```text
 src/main/java/nangorblast/
   app/                 Main, GameFactory (composition root), GameSession,
-                       StandInMap (MVP-0 only, removed in C-09)          Laura
+                       RedMountainWorld, ConfigPaths                   Laura
   core/                Position, Direction, GameState, BombType, Grid<T>,
                        EntityKind, GameEvent, EventBus, events,
                        exceptions                                        Laura
@@ -237,7 +237,7 @@ As built in `C-03`:
 
 As built in `C-04`:
 
-- `engine/PlayerSystem` is a `CommandHandler` and a `GameSystem`, so the same instance goes in both lists. A move command steps at once when the cooldown is over, otherwise it is kept for 0.15 seconds and a newer move replaces it. After a step the cooldown is `1 / speed`. The cooldown keeps at most one tick of credit below zero, so a speed that is not a whole number of ticks (6 tiles per second) still averages out exactly.
+- `engine/PlayerSystem` is a `CommandHandler` and a `GameSystem`, so the same instance goes in both lists. A movement press steps at once when the cooldown is over. A press during cooldown is kept for up to 0.15 seconds and a newer press replaces it. A held movement update only steps when the cooldown is ready. After a step the cooldown is `1 / speed`. The cooldown keeps at most one tick of credit below zero, so a speed that is not a whole number of ticks (6 tiles per second) still averages out exactly.
 - A blocked move turns the player and costs no cooldown. If the blocking tile holds a `model/Hostile` entity, it is contact: `takeDamage` with `ENEMY_CONTACT` and a new activation id, and a `PlayerDamaged` event when a life is lost.
 - **For Ilham:** `Enemy` and `Boss` implement `model/Hostile` and block the player in `blocksMovementOf`. That is all `PlayerSystem` needs to report contact.
 - Until `C-06` adds invulnerability after a hit, every new contact costs a life.
@@ -274,6 +274,13 @@ As built in `C-07`:
 - Restart, Main Menu, and Exit end the session through `GameFlow.Outcome`. `app/Main` runs sessions in a loop and builds a new world and new systems (`GameFactory.newLoop`) for each one, so every initial value comes back and no system keeps state from the last game. Restart starts the new world in PLAYING, Main Menu in MENU.
 - `GameLoop` takes an optional snapshot function; `GameFactory.newLoop` passes `SnapshotBuilder.build(world).withPanel(flow.panel())`.
 - `view/cli/CliFrame` draws the panel as a box over the map, which stays visible and dimmed halfway to the background color, with `>` on the selected item and the panel message on the message line in the error color.
+
+As built in `C-09`
+
+- `GameFactory.newWorld()` loads and validates `config/maps/red-mountain.txt` with the M-01 loader and M-02 validator. `RedMountainWorld` creates Patrol Enemies, Hades, and active M-03/M-04 Lava Tiles.
+- The CLI validates the initial world before opening the terminal. Restart and Main Menu load a fresh world with the selected player count. Validation errors during reload restore the terminal before reporting the file and failed rule.
+- The application distribution includes `config/`. A local override in the working directory takes priority over the packaged file.
+- Loop tests verify Normal Bombs destroying a block and defeating a Patrol Enemy on the shipped map. A validated test arena covers both Hades phases, exit unlock, WIN, LOSE, and pause.
 
 As built in `B-01`:
 
@@ -337,7 +344,7 @@ As built in `X-03`:
 
 - `editor/MapEditor` holds a 14 × 10 layout and a cursor. `place(char)` takes any legend symbol (`. # D R P E B X H + f s r h`); placing `P` moves the one player spawn, and overwriting it is refused. `problem()` runs `MapValidator.validate`; `save(Path)` writes UTF-8 rows only when it is valid and otherwise throws `InvalidMapException` with the rule. `open(Path)` loads an existing 14 × 10 file, valid or not, or starts from walls around a floor with `P` at (1, 1).
 - `editor/MapMakerSession` maps key names to editor actions and builds the screen as text. `editor/MapMaker` runs it in the terminal with a case-sensitive key map, because `D` and `d` differ. It redraws the whole screen after each key.
-- `Main --map-maker FILE` (`make map-maker MAP=...`) opens the editor. `Main --map FILE` (`make run-map MAP=...`) plays a file: `GameFactory.loadMap` uses `MapLoader` with chasing `NormalEnemy`, `Hades`, and `LavaTile`, then sets MENU. An invalid file is reported before the terminal is taken over. Without `--map` the game still uses the MVP-0 `StandInMap` until C-09.
+- `Main --map-maker FILE` (`make map-maker MAP=...`) opens the editor. `Main --map FILE` (`make run-map MAP=...`) plays a file: `GameFactory.loadMap` uses `MapLoader` with chasing `NormalEnemy`, `Hades`, and `LavaTile`, then sets MENU. An invalid file is reported before the terminal is taken over. The default launch loads Red Mountain with Patrol Enemies. Restart reloads the selected map.
 - `EntityFactory` and `MapValidator` accept the power-up symbols of F07.2 on walkable floor.
 
 Order of work inside one tick:
@@ -431,7 +438,7 @@ As built in `M-02`:
 
 - `MapValidator.validate(rows)` checks the format, exact 14 × 10 dimensions and spawn counts, and routes to the boss area and exit. `MapLoader.load` and `parse` validate the same immutable layout before creating entities. The factory checks the final staged spawn positions for overlap and walkable terrain before installing them.
 - The completion check repeatedly finds reachable placements where an initial Normal or Pumped Bomb can clear a block or hit an enemy and the player can retreat beyond the blast. The search treats lava as traversable between eruptions and assumes the player can time attacks against vulnerable enemies. It checks layout feasibility, without simulating AI, the timer, or hazard phases. It does not depend on random item drops or losing lives.
-- `core.MapRule` names the rule in `InvalidMapException`. The loader preserves the rule when it adds the map name and file path. CLI startup will use this path when C-09 wires the file loader into the application.
+- `core.MapRule` names the rule in `InvalidMapException`. The loader preserves the rule when it adds the map name and file path. CLI startup and reload use this validation path.
 
 ### Technical requirement map
 

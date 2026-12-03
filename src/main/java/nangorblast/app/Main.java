@@ -4,12 +4,13 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.Supplier;
 import nangorblast.core.GameException;
 import nangorblast.core.GameState;
 import nangorblast.editor.MapMaker;
-import nangorblast.engine.GameLoop;
 import nangorblast.engine.GameFlow;
 import nangorblast.engine.GameFlow.Outcome;
+import nangorblast.engine.GameLoop;
 import nangorblast.engine.RenderLoop;
 import nangorblast.input.Command;
 import nangorblast.input.KeyBindings;
@@ -93,11 +94,11 @@ public final class Main {
         return options(args).players();
     }
 
-    /** Runs the game in the system terminal. Returns the process exit status. */
     static int run() {
         return run(1);
     }
 
+    /** Runs the game in the system terminal. Returns the process exit status. */
     static int run(int players) {
         return run(players, null);
     }
@@ -107,9 +108,8 @@ public final class Main {
         int status = 0;
         try {
             KeyBindings bindings = KeyBindings.load(GameFactory.KEY_BINDINGS);
-            if (map != null) {
-                GameFactory.loadMap(map); // report an invalid file before taking over the terminal
-            }
+            Supplier<GameWorld> reload = () -> GameFactory.newWorld(players, map);
+            GameWorld initial = reload.get();
             try (Terminal terminal = TerminalBuilder.builder().system(true).build()) {
                 LOG.info("Terminal type={} size={}", terminal.getType(), terminal.getSize());
                 if (terminal.getType().startsWith(Terminal.TYPE_DUMB)) {
@@ -117,7 +117,7 @@ public final class Main {
                             + "). Run the game in Windows Terminal, PowerShell, or a Unix terminal.");
                     return 1;
                 }
-                play(terminal, bindings, players, map);
+                play(terminal, bindings, initial, reload);
             }
         } catch (GameException e) {
             fail(e.getMessage()); // raised before play starts or after the terminal is restored
@@ -134,18 +134,11 @@ public final class Main {
 
     /**
      * Plays on {@code terminal} until the player exits. Each session runs one world; restart
-     * and return to the menu start a new session with a new world, so nothing carries over.
-     * Package-private for tests.
+     * and return to the menu load a fresh world. The initial world is validated before the
+     * terminal is opened. Validation failures on reload still pass through terminal cleanup.
      */
-    static void play(Terminal terminal, KeyBindings bindings) throws InterruptedException {
-        play(terminal, bindings, 1);
-    }
-
-    static void play(Terminal terminal, KeyBindings bindings, int players) throws InterruptedException {
-        play(terminal, bindings, players, null);
-    }
-
-    static void play(Terminal terminal, KeyBindings bindings, int players, Path map) throws InterruptedException {
+    static void play(Terminal terminal, KeyBindings bindings, GameWorld initial,
+                     Supplier<GameWorld> reload) throws InterruptedException {
         BlockingQueue<Outcome> outcomes = new LinkedBlockingQueue<>();
         terminal.handle(Terminal.Signal.INT, signal -> outcomes.offer(Outcome.QUIT));
         Attributes saved = terminal.enterRawMode();
@@ -154,12 +147,15 @@ public final class Main {
         terminal.flush();
         try {
             Outcome next = Outcome.MENU;
+            GameWorld world = initial;
             while (next != Outcome.QUIT) {
-                GameWorld world = GameFactory.newWorld(players, map);
                 if (next == Outcome.RESTART) {
                     world.setState(GameState.PLAYING);
                 }
                 next = session(terminal, bindings, world, outcomes);
+                if (next != Outcome.QUIT) {
+                    world = reload.get();
+                }
             }
         } finally {
             terminal.puts(Capability.cursor_visible);

@@ -21,13 +21,13 @@ import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
 import org.junit.jupiter.api.Test;
 
-/** The C-05 walk-through on the real composition: menu, walk, pause, timer, LOSE, quit. */
+/** The C-05 flow regression, now running on C-09's file-backed production composition. */
 class MvpZeroTest {
 
     private static final double DT = 0.05;
 
     private final List<Outcome> outcomes = new ArrayList<>();
-    private final GameWorld world = StandInMap.redMountain(new Random(42));
+    private final GameWorld world = GameFactory.newWorld(GameFactory.MAP_FILE, new Random(42));
     private final PlayerSystem players = new PlayerSystem();
     private final List<CommandHandler> handlers =
             GameFactory.handlers(players, new GameFlow(Action::name, outcomes::add));
@@ -90,7 +90,9 @@ class MvpZeroTest {
         assertEquals(new Position(3, 1), world.player().position(), "pause ignores moves");
 
         tick(Action.PAUSE);
-        seconds(paused - 1);
+        // The real boss can now kill an idle player. Exercise the timer boundary
+        // directly instead of assuming a 300-second unattended game stays harmless.
+        world.reduceTime(world.timeLeft() - 1);
         assertEquals(GameState.PLAYING, world.state());
         seconds(1.1);
         assertEquals(0.0, world.timeLeft());
@@ -103,15 +105,14 @@ class MvpZeroTest {
     @Test
     void restartStartsFromEveryInitialValue() {
         tick(Action.CONFIRM);
-        world.player().moveTo(new Position(1, 7));
-        tick(Action.MOVE_DOWN); // lose a life
+        contactEnemy();
         world.addScore(300);
         seconds(5);
 
         GameWorld fresh = GameFactory.newWorld(); // what Main builds for Restart and Main Menu
         assertEquals(Player.START_LIVES, fresh.player().lives());
         assertEquals(0, fresh.score());
-        assertEquals(StandInMap.TIME_LIMIT, fresh.timeLeft());
+        assertEquals(GameFactory.TIME_LIMIT, fresh.timeLeft());
         assertEquals(new Position(1, 1), fresh.player().position());
         assertEquals(GameState.MENU, fresh.state());
         assertEquals(world.entities().size(), fresh.entities().size(), "every block, enemy, and exit is back");
@@ -119,10 +120,9 @@ class MvpZeroTest {
     }
 
     @Test
-    void steppingIntoAStandInEnemyCostsALifeAndRespawnsAtTheSpawnPoint() {
-        world.player().moveTo(new Position(1, 7)); // the enemy at (1, 8) is below
+    void steppingIntoAnEnemyCostsALifeAndRespawnsAtTheSpawnPoint() {
         tick(Action.CONFIRM);
-        tick(Action.MOVE_DOWN);
+        contactEnemy();
 
         assertEquals(2, world.player().lives());
         assertEquals(new Position(1, 1), world.player().position(), "back at the spawn point");
@@ -134,8 +134,7 @@ class MvpZeroTest {
     void threeContactsWithTimeToRecoverEndInLose() {
         tick(Action.CONFIRM);
         for (int i = 0; i < 3; i++) {
-            world.player().moveTo(new Position(1, 7));
-            tick(Action.MOVE_DOWN);
+            contactEnemy();
             seconds(1.5); // invulnerability runs out
         }
         assertEquals(0, world.player().lives());
@@ -143,11 +142,25 @@ class MvpZeroTest {
     }
 
     @Test
-    void theExitStaysLockedWhileStandInEnemiesRemain() {
+    void theExitStaysLockedWhileRealEnemiesRemain() {
         world.player().moveTo(new Position(12, 1)); // the exit
         tick(Action.CONFIRM);
         seconds(1);
         assertEquals(GameState.PLAYING, world.state());
         assertEquals(1, count(EntityKind.EXIT_LOCKED));
+    }
+
+    private void contactEnemy() {
+        Entity enemy = world.entities().stream()
+                .filter(entity -> entity.kind() == EntityKind.NORMAL_ENEMY && entity.position().col() == 1)
+                .findFirst().orElseThrow();
+        Position below = new Position(1, 8);
+        if (enemy.position().row() == 8) {
+            world.player().moveTo(new Position(1, 7));
+            tick(Action.MOVE_DOWN);
+        } else {
+            world.player().moveTo(below);
+            tick(Action.MOVE_UP);
+        }
     }
 }
