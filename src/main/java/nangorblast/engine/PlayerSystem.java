@@ -25,8 +25,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>A handler and a system: {@link #handle} receives move commands at the start of the
  * tick, {@link #update} counts the step cooldown down. After a step the player waits
- * {@code 1 / speed} seconds. A move that arrives during the cooldown is kept for up to
- * {@link #BUFFER_SECONDS} and applied when the cooldown ends; a newer move replaces it.
+ * {@code 1 / speed} seconds. A movement press during the cooldown is buffered for up to
+ * {@link #BUFFER_SECONDS} and replaced by a newer press. Repeated input can step once
+ * the cooldown is ready.
  */
 public final class PlayerSystem implements CommandHandler, GameSystem {
 
@@ -92,7 +93,7 @@ public final class PlayerSystem implements CommandHandler, GameSystem {
         }
         if (s.cooldown <= EPSILON) {
             step(world, player, s, direction.get());
-        } else {
+        } else if (!command.repeated()) {
             s.buffered = direction.get();
             s.bufferLeft = BUFFER_SECONDS;
         }

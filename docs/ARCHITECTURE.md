@@ -237,7 +237,7 @@ As built in `C-03`:
 
 As built in `C-04`:
 
-- `engine/PlayerSystem` is a `CommandHandler` and a `GameSystem`, so the same instance goes in both lists. A move command steps at once when the cooldown is over, otherwise it is kept for 0.15 seconds and a newer move replaces it. After a step the cooldown is `1 / speed`. The cooldown keeps at most one tick of credit below zero, so a speed that is not a whole number of ticks (6 tiles per second) still averages out exactly.
+- `engine/PlayerSystem` is a `CommandHandler` and a `GameSystem`, so the same instance goes in both lists. A movement press steps at once when the cooldown is over. A press during cooldown is kept for up to 0.15 seconds and a newer press replaces it. A held movement update only steps when the cooldown is ready. After a step the cooldown is `1 / speed`. The cooldown keeps at most one tick of credit below zero, so a speed that is not a whole number of ticks (6 tiles per second) still averages out exactly.
 - A blocked move turns the player and costs no cooldown. If the blocking tile holds a `model/Hostile` entity, it is contact: `takeDamage` with `ENEMY_CONTACT` and a new activation id, and a `PlayerDamaged` event when a life is lost.
 - **For Ilham:** `Enemy` and `Boss` implement `model/Hostile` and block the player in `blocksMovementOf`. That is all `PlayerSystem` needs to report contact.
 - Until `C-06` adds invulnerability after a hit, every new contact costs a life.
