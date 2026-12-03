@@ -21,11 +21,19 @@ import nangorblast.engine.bomb.ExplosionSystem;
 import nangorblast.engine.bomb.PowerUpSystem;
 import nangorblast.engine.bomb.ScoreSystem;
 import nangorblast.engine.hazard.HazardSystem;
+import nangorblast.core.GameState;
 import nangorblast.core.InvalidMapException;
 import nangorblast.core.Position;
 import nangorblast.input.Command;
+import nangorblast.mapio.EntityFactory;
+import nangorblast.mapio.MapLoader;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
+import nangorblast.model.boss.Hades;
+import nangorblast.model.enemy.ChaseBehavior;
+import nangorblast.model.enemy.NormalEnemy;
+import nangorblast.model.enemy.PatrolBehavior;
+import nangorblast.model.map.LavaTile;
 
 
 /** The composition root. Each member registers a system with one line in {@link #systems}. */
@@ -43,12 +51,34 @@ public final class GameFactory {
 
     /** A new world for one or two players (B04). The second player starts beside the first. */
     public static GameWorld newWorld(int players) {
-        GameWorld world = StandInMap.redMountain(new Random());
+        return newWorld(players, null);
+    }
+
+    /**
+     * A new world for one or two players, from {@code map} when given (a file made with the
+     * Map Maker, B03), otherwise the built-in Red Mountain. Starts in the MENU state.
+     */
+    public static GameWorld newWorld(int players, Path map) {
+        GameWorld world = map == null ? StandInMap.redMountain(new Random()) : loadMap(map);
         if (players == 2) {
             addSecondPlayer(world);
         } else if (players != 1) {
             throw new IllegalArgumentException("Nangor Blast is for 1 or 2 players, got " + players);
         }
+        return world;
+    }
+
+    /**
+     * Loads and validates a map file with the real entities: chasing Normal Enemies that
+     * stand on their spawn until a player comes near, Hades, and Lava Tiles. An invalid file
+     * gives an {@link InvalidMapException} naming the path and the failed rule.
+     */
+    public static GameWorld loadMap(Path file) {
+        EntityFactory entities = new EntityFactory(StandInMap.PLAYER_SPEED,
+                position -> new NormalEnemy(position, new ChaseBehavior(new PatrolBehavior(List.of(position)))),
+                Hades::new, LavaTile::new);
+        GameWorld world = new MapLoader(entities, StandInMap.TIME_LIMIT).load(file);
+        world.setState(GameState.MENU);
         return world;
     }
 
