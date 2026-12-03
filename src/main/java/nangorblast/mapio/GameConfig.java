@@ -23,11 +23,29 @@ public final class GameConfig {
     private final Set<Integer> chaseEnemyIds = new HashSet<>();
     private final double playerSpeed;
     private final double timeLimit;
+    private final int ticksPerSecond;
+    private final int startLives;
+    private final double enemySpeed;
+    private final double normalFuseSeconds;
+    private final double pumpedFuseSeconds;
+    private final double dropChance;
+    private final double lavaDormantSeconds;
+    private final double lavaWarningSeconds;
+    private final double lavaEruptingSeconds;
 
     private GameConfig(Properties properties) {
         this.properties = properties;
         playerSpeed = requireDouble("player.speed");
         timeLimit = requireDouble("game.timeLimitSeconds");
+        ticksPerSecond = requirePositiveInt("game.ticksPerSecond");
+        startLives = requirePositiveInt("player.startLives");
+        enemySpeed = requireDouble("enemy.speed");
+        normalFuseSeconds = requireDouble("bomb.normalFuseSeconds");
+        pumpedFuseSeconds = requireDouble("bomb.pumpedFuseSeconds");
+        dropChance = requireProbability("powerUp.dropChance");
+        lavaDormantSeconds = requireDouble("lava.dormantSeconds");
+        lavaWarningSeconds = requireDouble("lava.warningSeconds");
+        lavaEruptingSeconds = requireDouble("lava.eruptingSeconds");
 
         String ids = requiredValue("enemy.chaseIds");
         if (!ids.isEmpty()) {
@@ -97,8 +115,33 @@ public final class GameConfig {
         throw invalid(key, "expected a finite positive number");
     }
 
+    private int requirePositiveInt(String key) {
+        int value = parseInt(key, requiredValue(key));
+        if (value < 1) {
+            throw invalid(key, "expected a positive integer");
+        }
+        return value;
+    }
+
+    private double requireProbability(String key) {
+        String raw = requiredValue(key);
+        try {
+            double value = Double.parseDouble(raw);
+            if (Double.isFinite(value) && value >= 0 && value <= 1) {
+                return value;
+            }
+        } catch (NumberFormatException ex) {
+            throw invalid(key, "invalid probability '" + raw + "'");
+        }
+        throw invalid(key, "expected a probability between 0 and 1");
+    }
+
     public double playerSpeed() {
         return playerSpeed;
+    }
+
+    public double enemySpeed() {
+        return enemySpeed;
     }
 
     public double timeLimit() {

@@ -38,7 +38,9 @@ final class RedMountainWorld {
             entities = new EntityFactory(config, Hades::new, LavaTile::new);
         } else {
             entities = new EntityFactory(config.playerSpeed(),
-                    position -> new NormalEnemy(position, new PatrolBehavior(initialPatrol(rows, position))),
+                    position -> new NormalEnemy(position,
+                            new PatrolBehavior(initialPatrol(rows, position)),
+                            config.enemySpeed()),
                     Hades::new, LavaTile::new);
         }
 
@@ -60,7 +62,9 @@ final class RedMountainWorld {
 
         GameConfig config = GameConfig.load(ConfigPaths.file("game.properties"));
         EntityFactory entities = new EntityFactory(config.playerSpeed(),
-                position -> new NormalEnemy(position, new ChaseBehavior(new PatrolBehavior(List.of(position)))),
+                position -> new NormalEnemy(position,
+                        new ChaseBehavior(new PatrolBehavior(List.of(position))),
+                        config.enemySpeed()),
                 Hades::new, LavaTile::new);
         GameWorld world = new MapLoader(entities, config.timeLimit()).load(file);
         world.setState(GameState.MENU);

@@ -75,9 +75,9 @@ public final class EntityFactory {
         int id = config.enemyIdAt(spawn);
         PatrolBehavior patrol = new PatrolBehavior(config.patrolPath(id));
         if (config.isChaseEnemy(id)) {
-            return new NormalEnemy(spawn, new ChaseBehavior(patrol));
+            return new NormalEnemy(spawn, new ChaseBehavior(patrol), config.enemySpeed());
         }
-        return new NormalEnemy(spawn, patrol);
+        return new NormalEnemy(spawn, patrol, config.enemySpeed());
     }
 
     /** Player zero with the model's initial lives, bomb capacity, and blast range. */

@@ -14,7 +14,11 @@ public final class NormalEnemy extends Enemy implements Damageable {
     private int health = START_HEALTH;
 
     public NormalEnemy(Position position, MovementBehavior behavior) {
-        super(position, DEFAULT_SPEED);
+        this(position, behavior, DEFAULT_SPEED);
+    }
+
+    public NormalEnemy(Position position, MovementBehavior behavior, double speed) {
+        super(position, speed);
         this.behavior = behavior;
     }
 
