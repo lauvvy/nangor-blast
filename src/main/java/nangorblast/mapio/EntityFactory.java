@@ -22,6 +22,8 @@ import nangorblast.model.block.IndestructibleBlock;
 import nangorblast.model.block.ReinforcedBlock;
 import nangorblast.model.map.FloorTile;
 import nangorblast.model.map.Tile;
+import nangorblast.model.powerup.PowerUp;
+import nangorblast.model.powerup.PowerUpType;
 
 /** Creates the initial entities described by the Red Mountain map legend (F07.2). */
 public final class EntityFactory {
@@ -68,6 +70,11 @@ public final class EntityFactory {
             case 'E' -> createConfigured(symbol, position, enemyFactory, EntityKind.NORMAL_ENEMY);
             case 'B' -> createConfigured(symbol, position, bossFactory, EntityKind.BOSS);
             case 'H' -> createConfigured(symbol, position, lavaFactory, EntityKind.LAVA_DORMANT);
+            case '+' -> new PowerUp(position, PowerUpType.BOMB_UP);
+            case 'f' -> new PowerUp(position, PowerUpType.FIRE_UP);
+            case 's' -> new PowerUp(position, PowerUpType.SPEED_UP);
+            case 'r' -> new PowerUp(position, PowerUpType.REMOTE_DETONATOR);
+            case 'h' -> new PowerUp(position, PowerUpType.HEART);
             default -> throw new InvalidMapException("Unknown map character " + describe(symbol) + " at " + position);
         };
     }
@@ -142,7 +149,7 @@ public final class EntityFactory {
 
     static boolean supports(char symbol) {
         return switch (symbol) {
-            case '.', 'P', '#', 'D', 'R', 'X', 'E', 'B', 'H' -> true;
+            case '.', 'P', '#', 'D', 'R', 'X', 'E', 'B', 'H', '+', 'f', 's', 'r', 'h' -> true;
             default -> false;
         };
     }

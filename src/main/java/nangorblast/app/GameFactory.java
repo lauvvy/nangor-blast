@@ -57,10 +57,31 @@ public final class GameFactory {
 
     /** Starts a local game on a named layout using the same validated loader as the CLI. */
     public static GameWorld newWorld(Path mapFile, String name, Random random, int players) {
+        validatePlayerCount(players);
+        return localPlayers(RedMountainWorld.load(mapFile, name, random), players);
+    }
+
+    /** Loads a saved Map Maker layout, or the default arena when no file was supplied. */
+    public static GameWorld newWorld(int players, Path map) {
+        if (map == null) {
+            return newWorld(players);
+        }
+        validatePlayerCount(players);
+        return localPlayers(loadMap(map), players);
+    }
+
+    /** Loads a validated saved layout with the Map Maker enemy strategy. */
+    public static GameWorld loadMap(Path map) {
+        return RedMountainWorld.loadCustom(map);
+    }
+
+    private static void validatePlayerCount(int players) {
         if (players != 1 && players != 2) {
             throw new IllegalArgumentException("Nangor Blast is for 1 or 2 players, got " + players);
         }
-        GameWorld world = RedMountainWorld.load(mapFile, name, random);
+    }
+
+    private static GameWorld localPlayers(GameWorld world, int players) {
         if (players == 2) {
             addSecondPlayer(world);
         }

@@ -12,6 +12,7 @@ import nangorblast.mapio.EntityFactory;
 import nangorblast.mapio.MapLoader;
 import nangorblast.model.GameWorld;
 import nangorblast.model.boss.Hades;
+import nangorblast.model.enemy.ChaseBehavior;
 import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.enemy.PatrolBehavior;
 import nangorblast.model.map.LavaTile;
@@ -37,6 +38,15 @@ final class RedMountainWorld {
         } catch (InvalidMapException ex) {
             throw new InvalidMapException("Invalid map file '" + file + "': " + ex.getMessage(), ex);
         }
+    }
+
+    static GameWorld loadCustom(Path file) {
+        EntityFactory entities = new EntityFactory(GameFactory.PLAYER_SPEED,
+                position -> new NormalEnemy(position, new ChaseBehavior(new PatrolBehavior(List.of(position)))),
+                Hades::new, LavaTile::new);
+        GameWorld world = new MapLoader(entities, GameFactory.TIME_LIMIT).load(file);
+        world.setState(GameState.MENU);
+        return world;
     }
 
     /**
