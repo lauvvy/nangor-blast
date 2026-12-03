@@ -40,6 +40,7 @@ Aturan pengisian:
 | 3 Desember 2026 | `G-05` dan `G-06` integrasi dan uji GUI | Menyelaraskan GUI dengan `d510faa` dari `main`. Menambahkan efek suara peringatan dan erupsi untuk lava aktif. Uji jendela Windows memeriksa ulang rotasi Deeper, kedua akses Audio Settings, dan penyimpanan volume setelah game dibuka lagi. OpenAL memutar cue lava dan Hades secara terpisah. Build GUI dengan JDK 21 lulus 390 tes. Uji OpenAL berikutnya memverifikasi ledakan, suara nyawa habis, Game Over, dan kemenangan. Build dengan tambahan SFX lulus 392 tes. |
 | 3 Desember 2026 | `C-09` uji integrasi MVP-1 di versi main terbaru | Menyelaraskan loader dengan Lava Tile aktif, perbaikan Hades, dan ringkasan akhir permainan terbaru. Build dan 343 tes lulus di JDK 21. Paket CLI memuat peta dari folder kerja lain dan menolak peta lokal yang tidak valid dengan nama file, aturan, dan exit code 1. |
 | 3 Desember 2026 | `C-09` sinkronisasi PR MVP-1 dengan Map Maker | Menggabungkan loader Red Mountain dan alur restart dengan perintah `--map` dan `--map-maker` di main. Build dan 360 tes lulus di JDK 21. Paket CLI memuat peta bawaan dari folder lain serta menolak peta buatan invalid dengan aturan COUNTS. |
+| 3 Desember 2026 | `C-09` verifikasi hasil push dan merge | Branch `feat/C-09-mvp1` di commit `3409319` cocok dengan hasil merge PR #38 ke `main` di commit `d40598a`. Build dan 360 tes lulus pada isi yang sama. Catatan review rekan tim masih menunggu di GitHub. |
 
 ## Marshall Farrell Attalla K / 18225062
 
