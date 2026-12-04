@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelCache;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.model.Node;
@@ -36,6 +37,8 @@ final class GuiRenderer implements Renderer, Disposable {
     private final ModelBatch batch = new ModelBatch();
     private final ModelCache ground = new ModelCache();
     private final StageModels models = new StageModels();
+    private final ModelInstance firstRespawnLight = new ModelInstance(models.respawnLight);
+    private final ModelInstance secondRespawnLight = new ModelInstance(models.respawnLight);
     private final Environment lights = new Environment();
     private final SceneAnimation animation = new SceneAnimation();
     private final Map<Long, MountedSprite> mounted = new HashMap<>();
@@ -72,6 +75,16 @@ final class GuiRenderer implements Renderer, Disposable {
         drawBackdrop();
     }
 
+    void renderLoading(WorldSnapshot snapshot) {
+        animation.update(snapshot, Gdx.graphics.getDeltaTime());
+        ScreenUtils.clear(BACKGROUND, true);
+        drawLoadingBackdrop(1);
+    }
+
+    void drawLoadingBackdrop(float opacity) {
+        backdrop.draw(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), 0, opacity, 1.02f);
+    }
+
     void setAppearances(PlayerAppearances selection) {
         if (!appearances.equals(selection)) {
             appearances = selection;
@@ -92,9 +105,7 @@ final class GuiRenderer implements Renderer, Disposable {
             windowHeight = height;
         }
         animation.update(snapshot, Gdx.graphics.getDeltaTime());
-        if (boardChanged || styleChanged || !snapshot.sprites().equals(last.sprites())
-                || snapshot.hud().invulnerable() != last.hud().invulnerable()
-                || snapshot.hud().secondInvulnerable() != last.hud().secondInvulnerable()) {
+        if (boardChanged || styleChanged || !snapshot.sprites().equals(last.sprites())) {
             updateGround(snapshot, boardChanged);
             updatePieces(snapshot);
             styleChanged = false;
@@ -102,7 +113,7 @@ final class GuiRenderer implements Renderer, Disposable {
         if (boardChanged || !snapshot.bossWarnings().equals(last.bossWarnings())) {
             updateWarnings(snapshot);
         }
-        animatePieces();
+        animatePieces(snapshot);
         last = snapshot;
 
         drawBackdrop();
@@ -203,8 +214,7 @@ final class GuiRenderer implements Renderer, Disposable {
             piece.sprite = sprite;
             piece.seen = revision;
             if (piece.rig != null) {
-                boolean invulnerable = second ? snapshot.hud().secondInvulnerable() : snapshot.hud().invulnerable();
-                StageModels.tintPlayer(piece.model, appearance, invulnerable);
+                StageModels.tintPlayer(piece.model, appearance);
             }
             pieces.add(piece.model);
             if (piece.shadow != null) {
@@ -235,17 +245,22 @@ final class GuiRenderer implements Renderer, Disposable {
         }
     }
 
-    private void animatePieces() {
+    private void animatePieces(WorldSnapshot snapshot) {
         ambientPieces.clear();
         for (MountedSprite piece : animated) {
             Pose body;
-            if (piece.rig == null) {
+            if (piece.bossRig != null) {
+                var boss = snapshot.bosses().get(piece.sprite.id());
+                float progress = boss == null ? 0 : animation.bossProgress(boss);
+                body = piece.bossRig.place(piece.sprite.position(), boss, progress, models, ambientPieces);
+            } else if (piece.rig == null) {
                 body = animation.pose(piece.sprite);
                 place(piece.model, body);
             } else {
                 PlayerPose player = animation.playerPose(piece.sprite);
                 body = player.body();
                 piece.rig.place(player);
+                showRespawnLight(piece.sprite, body);
             }
             placeShadow(piece.shadow, body, piece.shadowSize);
             if (piece.accent != null) {
@@ -273,6 +288,17 @@ final class GuiRenderer implements Renderer, Disposable {
         if (pose.xzScale() >= .035f) {
             place(model, pose);
             ambientPieces.add(model);
+        }
+    }
+
+    private void showRespawnLight(Sprite sprite, Pose body) {
+        float glow = animation.respawnGlow(sprite);
+        if (glow > 0) {
+            ModelInstance light = sprite.kind() == EntityKind.PLAYER_TWO ? secondRespawnLight : firstRespawnLight;
+            float spread = .85f + .18f * glow;
+            light.transform.setToTranslation(body.x(), .025f, body.z()).scale(spread, 1, spread);
+            light.materials.first().get(BlendingAttribute.class, BlendingAttribute.Type).opacity = glow;
+            ambientPieces.add(light);
         }
     }
 
@@ -310,6 +336,7 @@ final class GuiRenderer implements Renderer, Disposable {
         final float shadowSize;
         final ModelInstance[] bubbles;
         final PlayerRig rig;
+        final BossRig bossRig;
         Sprite sprite;
         long seen;
 
@@ -317,6 +344,7 @@ final class GuiRenderer implements Renderer, Disposable {
             model = new ModelInstance(shape);
             accent = extra == null ? null : new ModelInstance(extra);
             rig = kind == EntityKind.PLAYER || kind == EntityKind.PLAYER_TWO ? new PlayerRig(model) : null;
+            bossRig = kind == EntityKind.BOSS ? new BossRig(model) : null;
             shadowSize = switch (kind) {
                 case DESTRUCTIBLE_BLOCK, REINFORCED_BLOCK -> .99f;
                 case BOSS -> .87f;

@@ -27,8 +27,8 @@ final class DesktopAudio implements Disposable {
     static final int MIN_VOLUME = 0;
     static final int MAX_VOLUME = 100;
     private static final float MUSIC_GAIN = gain(-4);
+    private static final float LOADING_MUSIC_GAIN = gain(-12);
     private static final float PAUSED_GAIN = gain(-15);
-    private static final float RESULT_GAIN = gain(-19);
     private static final float FADE_PER_SECOND = MUSIC_GAIN / .36f;
     private final Loop lobby = new Loop(loadMusic("quarry-lights"));
     private final Loop arena = new Loop(loadMusic("ember-run"));
@@ -37,6 +37,7 @@ final class DesktopAudio implements Disposable {
     private int musicVolume = readVolume("music");
     private int sfxVolume = readVolume("sfx");
     private boolean volumeChanged;
+    private boolean loadingArena;
     private WorldSnapshot previous;
 
     DesktopAudio() {
@@ -52,15 +53,22 @@ final class DesktopAudio implements Disposable {
     void update(WorldSnapshot snapshot, float delta) {
         float step = Math.clamp(delta, 0, .10f) * FADE_PER_SECOND;
         float musicScale = musicVolume / (float) MAX_VOLUME;
-        lobby.fadeTo(snapshot.state() == GameState.MENU ? MUSIC_GAIN * musicScale : 0, step);
+        float lobbyGain = loadingArena && sfxVolume > 0 ? LOADING_MUSIC_GAIN : MUSIC_GAIN;
+        lobby.fadeTo(snapshot.state() == GameState.MENU ? lobbyGain * musicScale : 0, step);
         float arenaGain = switch (snapshot.state()) {
-            case MENU -> 0;
+            case MENU, WIN, LOSE -> 0;
             case PLAYING -> MUSIC_GAIN;
             case PAUSED -> PAUSED_GAIN;
-            case WIN, LOSE -> RESULT_GAIN;
         };
         arena.fadeTo(arenaGain * musicScale, step);
         if (snapshot != previous) {
+            if (previous != null && snapshot.state() != previous.state()) {
+                switch (previous.state()) {
+                    case WIN -> stop(Effect.WIN);
+                    case LOSE -> stop(Effect.LOSE);
+                    default -> { }
+                }
+            }
             effectsBetween(previous, snapshot).forEach(this::play);
             previous = snapshot;
         }
@@ -68,6 +76,16 @@ final class DesktopAudio implements Disposable {
 
     void menuClick() {
         play(Effect.MENU);
+    }
+
+    void beginLoading() {
+        loadingArena = sounds.containsKey(Effect.LOADING);
+        play(Effect.LOADING);
+    }
+
+    void endLoading() {
+        loadingArena = false;
+        stop(Effect.LOADING);
     }
 
     int musicVolume() {
@@ -152,6 +170,13 @@ final class DesktopAudio implements Disposable {
         }
     }
 
+    private void stop(Effect effect) {
+        Sound sound = sounds.get(effect);
+        if (sound != null) {
+            sound.stop();
+        }
+    }
+
     static EnumSet<Effect> effectsBetween(WorldSnapshot previous, WorldSnapshot current) {
         EnumSet<Effect> effects = EnumSet.noneOf(Effect.class);
         if (previous == null || previous == current) {
@@ -178,6 +203,10 @@ final class DesktopAudio implements Disposable {
         }
         if (secondHurt) {
             effects.add(current.hud().secondLives() == 0 ? Effect.PLAYER_DOWN : Effect.HURT);
+        }
+        if (current.state() == GameState.PLAYING && ((firstHurt && current.hud().lives() > 0)
+                || (secondHurt && current.hud().secondLives() > 0))) {
+            effects.add(Effect.RESPAWN);
         }
         if (previous.bossWarnings().isEmpty() && !current.bossWarnings().isEmpty()) {
             effects.add(Effect.WARNING);
@@ -263,13 +292,15 @@ final class DesktopAudio implements Disposable {
 
     enum Effect {
         MENU("menu-tap", .41f, .045f),
+        LOADING("arena-loading", .58f, 0),
         STEP("footstep", .26f, .10f),
         PLACE("bomb-place", .54f, .07f),
         KICK("bomb-kick", .48f, .06f),
         BLAST("bomb-blast", .73f, .035f),
         PICKUP("power-up", .54f, 0),
-        HURT("player-hurt", .50f, .045f),
+        HURT("player-hurt", .56f, .035f),
         PLAYER_DOWN("player-down", .48f, .035f),
+        RESPAWN("player-respawn", .58f, 0),
         WARNING("hades-warning", .32f, 0),
         LAVA_WARNING("lava-warning", .48f, 0),
         LAVA_ERUPT("lava-erupt", .46f, 0),

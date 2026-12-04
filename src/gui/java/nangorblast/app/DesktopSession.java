@@ -10,6 +10,7 @@ import nangorblast.core.GameState;
 import nangorblast.engine.GameFlow;
 import nangorblast.engine.GameFlow.Outcome;
 import nangorblast.engine.GameLoop;
+import nangorblast.engine.LifeSystem;
 import nangorblast.input.Command;
 import nangorblast.input.KeyBindings;
 import nangorblast.model.GameWorld;
@@ -18,6 +19,7 @@ import nangorblast.view.WorldSnapshot;
 /** Runs one engine worker at a time and handles session outcomes on the window thread. */
 final class DesktopSession implements AutoCloseable {
 
+    private static final double RESPAWN_PROTECTION_SECONDS = 2.5;
     private final KeyBindings bindings;
     private final IntFunction<GameWorld> worlds;
     private final LinkedBlockingQueue<Command> commands = new LinkedBlockingQueue<>();
@@ -102,7 +104,7 @@ final class DesktopSession implements AutoCloseable {
             world.setState(GameState.PLAYING);
         }
         GameFlow flow = new GameFlow(bindings, pending::set, false);
-        loop = GameFactory.newLoop(world, commands, flow);
+        loop = GameFactory.newLoop(world, commands, flow, new LifeSystem(RESPAWN_PROTECTION_SECONDS));
         worker = new Thread(loop, "game-loop");
         worker.start();
     }

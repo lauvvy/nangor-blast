@@ -5,12 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import nangorblast.core.BombType;
+import nangorblast.core.Direction;
 import nangorblast.core.EntityKind;
 import nangorblast.core.GameState;
 import nangorblast.core.Position;
+import nangorblast.model.boss.BossAttackState;
 import nangorblast.view.WorldSnapshot;
+import nangorblast.view.WorldSnapshot.BossAttackType;
+import nangorblast.view.WorldSnapshot.BossView;
 import nangorblast.view.WorldSnapshot.Hud;
 import nangorblast.view.WorldSnapshot.Sprite;
 import org.junit.jupiter.api.Test;
@@ -18,6 +23,27 @@ import org.junit.jupiter.api.Test;
 class SceneAnimationTest {
 
     private final SceneAnimation animation = new SceneAnimation();
+
+    @Test
+    void interpolatesBossMotionBetweenTicksAndFreezesItWhilePaused() {
+        var sprite = new Sprite(5, EntityKind.BOSS, new Position(8, 6));
+        var status = new BossView(BossAttackType.SPIN, BossAttackState.ACTIVE, Direction.RIGHT,
+                Set.of(new Position(9, 6)), 1, .70f, false);
+        var hud = new Hud(3, 0, 300, BombType.NORMAL, false);
+        var playing = new WorldSnapshot(14, 10, List.of(sprite), Set.of(), hud, GameState.PLAYING,
+                null, Set.of(), Map.of(sprite.id(), status));
+        animation.update(playing, 0);
+        assertEquals(.30f, animation.bossProgress(status), .001f);
+        animation.update(playing, .026f);
+        assertEquals(.326f, animation.bossProgress(status), .001f);
+
+        var paused = new WorldSnapshot(14, 10, List.of(sprite), Set.of(), hud, GameState.PAUSED,
+                null, Set.of(), Map.of(sprite.id(), status));
+        animation.update(paused, .05f);
+        float frozen = animation.bossProgress(status);
+        animation.update(paused, 2);
+        assertEquals(frozen, animation.bossProgress(status));
+    }
 
     @Test
     void travelsAtAnEvenPaceThroughoutAnAdjacentPlayerStep() {
@@ -124,6 +150,37 @@ class SceneAnimationTest {
         Sprite elsewhere = actor(10, 4);
         animation.update(frame(GameState.PLAYING, 2, elsewhere), .04f);
         assertEquals(SceneAnimation.Pose.at(elsewhere.position()), animation.pose(elsewhere));
+    }
+
+    @Test
+    void brieflyLightsOnlyTheRespawnedPlayer() {
+        Sprite first = actor(1, 1);
+        Sprite second = new Sprite(2, EntityKind.PLAYER_TWO, new Position(1, 2));
+        List<Sprite> players = List.of(first, second);
+        var before = new Hud(3, 0, 300, BombType.NORMAL, false, 3, false);
+        var protectedSecond = new Hud(3, 0, 300, BombType.NORMAL, false, 2, true);
+        animation.update(new WorldSnapshot(14, 10, players, Set.of(), before, GameState.PLAYING), 0);
+        var respawn = new WorldSnapshot(14, 10, players, Set.of(), protectedSecond, GameState.PLAYING);
+        animation.update(respawn, .02f);
+        assertEquals(0, animation.respawnGlow(second));
+        animation.update(respawn, .065f);
+        assertEquals(.5f, animation.respawnGlow(second), .001f);
+        assertEquals(0, animation.respawnGlow(first));
+        animation.update(respawn, .065f);
+        assertEquals(1, animation.respawnGlow(second));
+
+        var paused = new WorldSnapshot(14, 10, players, Set.of(), protectedSecond, GameState.PAUSED);
+        animation.update(paused, 8);
+        assertEquals(1, animation.respawnGlow(second));
+        animation.update(respawn, 0);
+        animation.update(respawn, .10f);
+        animation.update(respawn, .10f);
+        float fading = animation.respawnGlow(second);
+        assertTrue(fading > 0 && fading < 1);
+        for (int frame = 0; frame < 3; frame++) {
+            animation.update(respawn, .10f);
+        }
+        assertEquals(0, animation.respawnGlow(second));
     }
 
     @Test

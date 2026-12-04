@@ -7,6 +7,7 @@ import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.math.Interpolation;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -47,6 +48,10 @@ final class LobbyMenu implements Disposable {
     private static final float HERO_WIDTH = 470;
     private static final float HERO_HEIGHT = 510;
     private static final float WIDE_RATIO = 1.24f;
+    private static final float PAGE_FADE_OUT = .09f;
+    private static final float PAGE_ENTER = .26f;
+    private static final float CONTROLS_ENTER_DELAY = .10f;
+    private static final float MAX_TRANSITION_STEP = .05f;
     private static final int START_CONTROL = 0;
     private static final int HELP_CONTROL = 4;
     private static final int EXIT_CONTROL = 5;
@@ -70,6 +75,8 @@ final class LobbyMenu implements Disposable {
     private final Label playMode = new Label("Mode  Solo", theme.option);
     private final List<Control> controls = new ArrayList<>();
     private final Rectangle preview = new Rectangle();
+    private final Rectangle heroFrom = new Rectangle();
+    private final Rectangle heroTo = new Rectangle();
     private final Vector2 previewCorner = new Vector2();
     private final Vector2 previewEnd = new Vector2();
     private final Vector2 pointerPosition = new Vector2();
@@ -83,7 +90,10 @@ final class LobbyMenu implements Disposable {
     private final SuitColorPicker colorPicker;
     private PlayerAppearances appearances;
     private boolean active;
+    private boolean inputBlocked;
     private Mode mode = Mode.LANDING;
+    private Mode transitionTarget;
+    private float transitionTime;
     private int selectedPlayers = 1;
     private boolean editingPlayerTwo;
     private WardrobeTab wardrobeTab = WardrobeTab.SKIN;
@@ -106,7 +116,7 @@ final class LobbyMenu implements Disposable {
         colorPicker = new SuitColorPicker(this::setSuitColor, () -> focus(firstOptionControl()));
         keys = new GuiInput(bindings);
         keys.start(command -> {
-            if (command.playerIndex() == 0) {
+            if (acceptsInput() && command.playerIndex() == 0) {
                 navigate(command.action());
             }
         });
@@ -213,12 +223,18 @@ final class LobbyMenu implements Disposable {
         if (active) {
             focus(selected);
         } else {
+            finishTransition();
             stage.setKeyboardFocus(null);
         }
     }
 
     InputProcessor input() {
         return input;
+    }
+
+    void setInputBlocked(boolean blocked) {
+        inputBlocked = blocked;
+        clearInput();
     }
 
     LobbyTheme theme() {
@@ -256,11 +272,15 @@ final class LobbyMenu implements Disposable {
         }
     }
 
+    private boolean acceptsInput() {
+        return active && !inputBlocked && transitionTarget == null;
+    }
+
     private final InputProcessor input = new InputAdapter() {
         @Override
         public boolean keyDown(int keycode) {
-            if (!active) {
-                return false;
+            if (!acceptsInput()) {
+                return active && keys.keyDown(keycode);
             }
             boolean hexFocused = colorCode.hasKeyboardFocus();
             if (keycode == Keys.TAB && (hexFocused || bindings.commandFor("TAB").isEmpty())) {
@@ -282,8 +302,8 @@ final class LobbyMenu implements Disposable {
 
         @Override
         public boolean keyTyped(char character) {
-            if (!active) {
-                return false;
+            if (!acceptsInput()) {
+                return active && keys.keyTyped(character);
             }
             if (colorCode.hasKeyboardFocus()) {
                 if (character != '\r' && character != '\n' && character != '\t') {
@@ -296,15 +316,15 @@ final class LobbyMenu implements Disposable {
 
         @Override
         public boolean keyUp(int keycode) {
-            if (!active) {
-                return false;
+            if (!acceptsInput()) {
+                return active && keys.keyUp(keycode);
             }
             return colorCode.hasKeyboardFocus() ? stage.keyUp(keycode) : keys.keyUp(keycode);
         }
 
         @Override
         public boolean touchDown(int x, int y, int pointer, int button) {
-            if (!active) {
+            if (!acceptsInput()) {
                 return false;
             }
             if (button == Buttons.LEFT && colorCode.hasKeyboardFocus()) {
@@ -318,27 +338,28 @@ final class LobbyMenu implements Disposable {
 
         @Override
         public boolean touchDragged(int x, int y, int pointer) {
-            return active && stage.touchDragged(x, y, pointer);
+            return acceptsInput() && stage.touchDragged(x, y, pointer);
         }
 
         @Override
         public boolean touchUp(int x, int y, int pointer, int button) {
-            return active && stage.touchUp(x, y, pointer, button);
+            return acceptsInput() && stage.touchUp(x, y, pointer, button);
         }
 
         @Override
         public boolean touchCancelled(int x, int y, int pointer, int button) {
-            return active && stage.touchCancelled(x, y, pointer, button);
+            return acceptsInput() && stage.touchCancelled(x, y, pointer, button);
         }
 
         @Override
         public boolean mouseMoved(int x, int y) {
-            return active && stage.mouseMoved(x, y);
+            return acceptsInput() && stage.mouseMoved(x, y);
         }
     };
 
     void resize(int width, int height) {
         if (width > 0 && height > 0) {
+            finishTransition();
             boolean wide = (float) width / height >= WIDE_RATIO;
             viewport.setMinWorldWidth(wide ? 780 : 540);
             viewport.setMinWorldHeight(wide ? 600 : 690);
@@ -363,7 +384,9 @@ final class LobbyMenu implements Disposable {
     void draw() {
         if (active) {
             viewport.apply();
-            stage.act(Gdx.graphics.getDeltaTime());
+            float delta = Gdx.graphics.getDeltaTime();
+            stage.act(delta);
+            advanceTransition(delta);
             stage.draw();
         }
     }
@@ -621,7 +644,7 @@ final class LobbyMenu implements Disposable {
         button.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                if (active) {
+                if (acceptsInput()) {
                     focus(index);
                     activate(controls.get(index));
                     showOutfit();
@@ -768,25 +791,87 @@ final class LobbyMenu implements Disposable {
     }
 
     private void openCustomization() {
-        wardrobeTab = WardrobeTab.SKIN;
-        previewHeading = 0;
-        openSubmenu(Mode.WARDROBE, 0);
-    }
-
-    private void openSubmenu(Mode submenu, int selection) {
-        mainSelection = selected;
-        mode = submenu;
-        selected = selection;
-        stage.setKeyboardFocus(null);
-        rebuildControls();
+        transitionTo(Mode.WARDROBE);
     }
 
     private void closeSubmenu() {
-        selected = mainSelection;
-        mode = Mode.LANDING;
-        editingPlayerTwo = false;
-        setColorEditing(false);
-        stage.cancelTouchFocus();
+        transitionTo(Mode.LANDING);
+    }
+
+    private void transitionTo(Mode next) {
+        if (transitionTarget == null && mode != next) {
+            transitionTarget = next;
+            transitionTime = 0;
+            keys.newSession();
+            stage.cancelTouchFocus();
+        }
+    }
+
+    private void advanceTransition(float delta) {
+        if (transitionTarget == null) {
+            return;
+        }
+        transitionTime += Math.min(delta, MAX_TRANSITION_STEP);
+        if (transitionTime >= PAGE_FADE_OUT + PAGE_ENTER) {
+            finishTransition();
+            return;
+        }
+        if (transitionTime < PAGE_FADE_OUT) {
+            setPageAlpha(1 - Interpolation.fade.apply(transitionTime / PAGE_FADE_OUT));
+            return;
+        }
+
+        if (mode != transitionTarget) {
+            root.validate();
+            heroFrom.set(hero.getX(), hero.getY(), hero.getWidth(), hero.getHeight());
+            showPage(transitionTarget);
+            root.validate();
+            heroTo.set(hero.getX(), hero.getY(), hero.getWidth(), hero.getHeight());
+        }
+        float entering = transitionTime - PAGE_FADE_OUT;
+        placeHero(Interpolation.pow3Out.apply(entering / PAGE_ENTER));
+        float controlsProgress = (entering - CONTROLS_ENTER_DELAY) / (PAGE_ENTER - CONTROLS_ENTER_DELAY);
+        setPageAlpha(Interpolation.fade.apply(Math.clamp(controlsProgress, 0, 1)));
+    }
+
+    private void finishTransition() {
+        if (transitionTarget == null) {
+            return;
+        }
+        if (mode != transitionTarget) {
+            showPage(transitionTarget);
+        } else {
+            placeHero(1);
+        }
+        transitionTarget = null;
+        keys.newSession();
+        setPageAlpha(1);
+    }
+
+    private void placeHero(float progress) {
+        hero.setBounds(MathUtils.lerp(heroFrom.x, heroTo.x, progress),
+                MathUtils.lerp(heroFrom.y, heroTo.y, progress),
+                MathUtils.lerp(heroFrom.width, heroTo.width, progress),
+                MathUtils.lerp(heroFrom.height, heroTo.height, progress));
+    }
+
+    private void setPageAlpha(float alpha) {
+        actions.getColor().a = alpha;
+        wordmark.getColor().a = alpha;
+    }
+
+    private void showPage(Mode next) {
+        if (next == Mode.WARDROBE) {
+            mainSelection = selected;
+            wardrobeTab = WardrobeTab.SKIN;
+            previewHeading = 0;
+            selected = 0;
+        } else {
+            selected = mainSelection;
+            editingPlayerTwo = false;
+            setColorEditing(false);
+        }
+        mode = next;
         stage.setKeyboardFocus(null);
         rebuildControls();
     }

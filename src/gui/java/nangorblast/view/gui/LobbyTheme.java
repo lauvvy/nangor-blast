@@ -50,6 +50,7 @@ final class LobbyTheme implements Disposable {
     final LabelStyle displayAccent = style(display, LAVENDER);
     final Drawable menu = PanelArt.plum(15, 15, 5.0f, this::texture);
     final Drawable modalShade = solid(0x140B21AF);
+    final Drawable loadingCover = loadingVignette();
     final Drawable hero = PanelArt.raised(0x2F224BDD, 0xE0B7FAFF, 0xA369C4FF, 16, 16, 5.5f, this::texture);
     final Drawable heroCaption = PanelArt.plum(11, 6, 3.4f, this::texture);
     final Drawable primaryHint = panel(0x3A5C4931, 0x3A5C4948, 8, 11);
@@ -143,6 +144,26 @@ final class LobbyTheme implements Disposable {
             return new TextureRegionDrawable(texture(pixmap));
         } finally {
             pixmap.dispose();
+        }
+    }
+
+    private Drawable loadingVignette() {
+        int size = 64;
+        Pixmap pixels = new Pixmap(size, size, Pixmap.Format.RGBA8888);
+        try {
+            pixels.setBlending(Pixmap.Blending.None);
+            for (int y = 0; y < size; y++) {
+                float vertical = (2f * y + 1) / size - 1;
+                for (int x = 0; x < size; x++) {
+                    float horizontal = (2f * x + 1) / size - 1;
+                    float edge = (horizontal * horizontal + vertical * vertical) * .5f;
+                    int alpha = Math.round(255 * (.18f + .43f * edge));
+                    pixels.drawPixel(x, y, 0x180F2C00 | alpha);
+                }
+            }
+            return new TextureRegionDrawable(texture(pixels));
+        } finally {
+            pixels.dispose();
         }
     }
 

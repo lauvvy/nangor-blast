@@ -23,6 +23,7 @@ final class QuarryBackdrop implements Disposable {
 
             void main() {
                 v_color = a_color;
+                v_color.a *= 255.0 / 254.0;
                 v_uv = a_texCoord0;
                 gl_Position = u_projTrans * a_position;
             }
@@ -56,7 +57,7 @@ final class QuarryBackdrop implements Disposable {
                         + sin(v_uv.x * 71.0)), 3.0);
                     color += heat * streak * vec3(0.20, 0.13, 0.035);
                 }
-                gl_FragColor = vec4(color * v_color.rgb, 1.0);
+                gl_FragColor = vec4(color * v_color.rgb, v_color.a);
             }
             """;
 
@@ -67,13 +68,17 @@ final class QuarryBackdrop implements Disposable {
     private final Ember[] embers = embers();
 
     void draw(int width, int height, double seconds) {
+        draw(width, height, seconds, 1, 1);
+    }
+
+    void draw(int width, int height, double seconds, float opacity, float zoom) {
         HdpiUtils.glViewport(0, 0, width, height);
         batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
         batch.setShader(lava);
         batch.begin();
         lava.setUniformf("u_time", (float) seconds);
-        batch.setColor(.93f, .93f, .95f, 1);
-        float scale = Math.max((float) width / landscape.getWidth(), (float) height / landscape.getHeight());
+        batch.setColor(.93f, .93f, .95f, opacity);
+        float scale = zoom * Math.max((float) width / landscape.getWidth(), (float) height / landscape.getHeight());
         float fittedWidth = landscape.getWidth() * scale;
         float fittedHeight = landscape.getHeight() * scale;
         float portrait = Math.clamp((1 - (float) width / height) * 2.5f, 0, 1);
@@ -81,11 +86,11 @@ final class QuarryBackdrop implements Disposable {
         batch.draw(landscape, (width - fittedWidth) * horizontalAnchor, (height - fittedHeight) * .5f,
                 fittedWidth, fittedHeight);
         batch.setShader(null);
-        drawEmbers(width, height, seconds);
+        drawEmbers(width, height, seconds, opacity);
         batch.end();
     }
 
-    private void drawEmbers(int width, int height, double seconds) {
+    private void drawEmbers(int width, int height, double seconds, float opacity) {
         float scale = Math.max(.65f, Math.min(width, height) / 760f);
         for (Ember ember : embers) {
             double elapsed = seconds / ember.period() + ember.offset();
@@ -93,8 +98,8 @@ final class QuarryBackdrop implements Disposable {
             float heightFraction = ember.y() + life * ember.rise();
             float sway = .022f * (float) Math.sin(life * Math.PI * 2 + ember.offset() * 7);
             float size = ember.size() * scale * (1 - .32f * life);
-            float opacity = .85f * (float) Math.sin(Math.PI * life);
-            batch.setColor(1, .61f, .31f, opacity);
+            float glow = .85f * (float) Math.sin(Math.PI * life);
+            batch.setColor(1, .61f, .31f, opacity * glow);
             batch.draw(spark, (ember.x() + sway) * width - size * .5f, heightFraction * height, size, size);
         }
         batch.setColor(Color.WHITE);

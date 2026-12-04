@@ -36,6 +36,7 @@ public final class GuiPreview extends ApplicationAdapter {
     private GameOverlay overlay;
     private LobbyMenu lobby;
     private LobbyAvatar avatar;
+    private ArenaLoading arenaLoading;
     private DesktopAudio audio;
     private AudioSettings audioSettings;
     private DesktopMapMaker mapMaker;
@@ -87,6 +88,7 @@ public final class GuiPreview extends ApplicationAdapter {
         overlay = new GameOverlay(bindings, this::choose, this::openAudioSettings);
         lobby = new LobbyMenu(bindings, this::choose, this::changeAppearances, appearances,
                 audio::menuClick, this::openAudioSettings, mapMakerConfig == null ? null : this::openMapMaker);
+        arenaLoading = new ArenaLoading(lobby.theme());
         audioSettings = new AudioSettings(audio, lobby.theme(), this::closeAudioSettings);
         avatar = new LobbyAvatar();
         lobby.setActive(false);
@@ -103,6 +105,7 @@ public final class GuiPreview extends ApplicationAdapter {
     public void resize(int width, int height) {
         overlay.resize(width, height);
         lobby.resize(width, height);
+        arenaLoading.resize(width, height);
         audioSettings.resize(width, height);
         if (mapMaker != null) {
             mapMaker.resize(width, height);
@@ -111,13 +114,17 @@ public final class GuiPreview extends ApplicationAdapter {
 
     @Override
     public void render() {
+        float frameSeconds = Gdx.graphics.getDeltaTime();
+        boolean drawable = Gdx.graphics.getWidth() > 0 && Gdx.graphics.getHeight() > 0;
+        if (drawable) {
+            arenaLoading.advance(frameSeconds);
+        }
         WorldSnapshot snapshot = snapshots.get();
         if (snapshot == null) {
             saveAppearance();
             Gdx.app.exit();
             return;
         }
-        float frameSeconds = Gdx.graphics.getDeltaTime();
         audio.update(snapshot, frameSeconds);
         if (appearanceSaveDelay > 0) {
             appearanceSaveDelay -= Math.max(0, frameSeconds);
@@ -126,7 +133,7 @@ public final class GuiPreview extends ApplicationAdapter {
             }
         }
         input.repeatMovement(snapshot.state());
-        if (Gdx.graphics.getWidth() > 0 && Gdx.graphics.getHeight() > 0) {
+        if (drawable) {
             boolean mainMenu = snapshot.state() == GameState.MENU && snapshot.panel() != null
                     && snapshot.panel().title().equals("NANGOR BLAST");
             if (showingLobby != mainMenu) {
@@ -138,7 +145,10 @@ public final class GuiPreview extends ApplicationAdapter {
                 lobby.setActive(mainMenu);
                 updateInputProcessor();
             }
-            if (mainMenu) {
+            float loadingOpacity = arenaLoading.opacity();
+            if (loadingOpacity == 1) {
+                renderer.renderLoading(snapshot);
+            } else if (mainMenu) {
                 renderer.renderLobby(snapshot);
                 if (showingMapMaker) {
                     mapMaker.draw();
@@ -158,6 +168,10 @@ public final class GuiPreview extends ApplicationAdapter {
             if (showingAudioSettings) {
                 audioSettings.draw();
             }
+            if (loadingOpacity > 0 && loadingOpacity < 1) {
+                renderer.drawLoadingBackdrop(loadingOpacity);
+            }
+            arenaLoading.draw(avatar, appearances.playerOne());
         }
     }
 
@@ -198,7 +212,9 @@ public final class GuiPreview extends ApplicationAdapter {
     }
 
     private void updateInputProcessor() {
-        if (showingAudioSettings) {
+        if (arenaLoading.active()) {
+            Gdx.input.setInputProcessor(null);
+        } else if (showingAudioSettings) {
             Gdx.input.setInputProcessor(audioSettings.input());
         } else if (showingMapMaker) {
             Gdx.input.setInputProcessor(mapMaker.input());
@@ -214,16 +230,28 @@ public final class GuiPreview extends ApplicationAdapter {
             audio.menuClick();
         }
         if (showingLobby && action == Action.CHOICE_1) {
-            try {
-                startGame.accept(lobby.selectedPlayers());
-                lobby.showArenaError("");
-            } catch (InvalidMapException | ConfigLoadException exception) {
-                lobby.showArenaError("Could not load the arena. " + exception.getMessage());
-                Gdx.app.error("GuiPreview", "Could not load the arena", exception);
-            }
+            int players = lobby.selectedPlayers();
+            lobby.setInputBlocked(true);
+            arenaLoading.show(() -> startArena(players), () -> {
+                lobby.setInputBlocked(false);
+                updateInputProcessor();
+            });
+            audio.beginLoading();
+            updateInputProcessor();
             return;
         }
         commands.accept(new Command(0, action));
+    }
+
+    private void startArena(int players) {
+        audio.endLoading();
+        try {
+            startGame.accept(players);
+            lobby.showArenaError("");
+        } catch (InvalidMapException | ConfigLoadException exception) {
+            lobby.showArenaError("Could not load the arena. " + exception.getMessage());
+            Gdx.app.error("GuiPreview", "Could not load the arena", exception);
+        }
     }
 
     private void changeAppearances(PlayerAppearances next) {
@@ -280,6 +308,7 @@ public final class GuiPreview extends ApplicationAdapter {
         }
         audio.dispose();
         avatar.dispose();
+        arenaLoading.dispose();
         lobby.dispose();
         overlay.dispose();
         renderer.dispose();

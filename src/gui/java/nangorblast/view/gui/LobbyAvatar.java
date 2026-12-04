@@ -22,7 +22,7 @@ import com.badlogic.gdx.utils.Disposable;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Renders the live wardrobe preview over the lobby backdrop. */
+/** Renders Deeper in the lobby and loading screen. */
 final class LobbyAvatar implements Disposable {
 
     private static final int PODIUM_SIDES = 48;
@@ -50,21 +50,40 @@ final class LobbyAvatar implements Disposable {
         if (width <= 0 || height <= 0) {
             return;
         }
-        if (width != previousWidth || height != previousHeight) {
-            aim(width, height);
-        }
         time += Math.clamp(frameSeconds, 0, .10f);
+        AvatarPose avatar = avatarFor(style);
+        avatar.animate(time, manualHeading, heading);
+        render(avatar, left, bottom, width, height, true);
+    }
+
+    void drawLoading(DeeperStyle style, int left, int bottom, int width, int height, float elapsed) {
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        AvatarPose avatar = avatarFor(style);
+        avatar.animateLoading(elapsed);
+        render(avatar, left, bottom, width, height, false);
+    }
+
+    private AvatarPose avatarFor(DeeperStyle style) {
         Geometry geometry = new Geometry(style.outfit(), style.helmet());
         AvatarPose avatar = avatars.computeIfAbsent(geometry, picked ->
                 new AvatarPose(new ModelInstance(StageModels.createPlayer(picked.outfit(), picked.helmet()))));
         avatar.tint(style);
-        avatar.animate(time, manualHeading, heading);
+        return avatar;
+    }
 
+    private void render(AvatarPose avatar, int left, int bottom, int width, int height, boolean showPodium) {
+        if (width != previousWidth || height != previousHeight) {
+            aim(width, height);
+        }
         HdpiUtils.glViewport(left, bottom, width, height);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
         batch.begin(camera);
-        batch.render(platform, lights);
+        if (showPodium) {
+            batch.render(platform, lights);
+        }
         batch.render(avatar.instance, lights);
         batch.end();
         HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -169,7 +188,7 @@ final class LobbyAvatar implements Disposable {
 
         void tint(DeeperStyle style) {
             if (!style.equals(wornStyle)) {
-                StageModels.tintPlayer(instance, style, false);
+                StageModels.tintPlayer(instance, style);
                 wornStyle = style;
             }
         }
@@ -190,6 +209,36 @@ final class LobbyAvatar implements Disposable {
             leftLeg.rotation.setFromAxis(Vector3.X, 5 * sway);
             rightLeg.rotation.setFromAxis(Vector3.X, -5 * sway);
             instance.calculateTransforms();
+        }
+
+        void animateLoading(float elapsed) {
+            float hops = elapsed / 1.48f;
+            int hop = (int) hops;
+            float progress = hops - hop;
+            float side = hop % 2 == 0 ? 1 : -1;
+            float crouch = arch(progress / .16f);
+            float air = arch((progress - .16f) / .39f);
+            float landing = arch((progress - .55f) / .21f);
+            float wave = arch((progress - .06f) / .79f);
+            float sway = MathUtils.sin(elapsed * 3.2f);
+            float height = 1 - .13f * crouch + .08f * air - .12f * landing;
+            float width = 1 / (float) Math.sqrt(height);
+
+            instance.transform.setToTranslation(.08f * side * air, .017f + .18f * air, 0)
+                    .rotate(Vector3.Y, -8 + 18 * sway + 14 * side * air)
+                    .rotate(Vector3.Z, 5 * sway + 9 * side * air)
+                    .scale(width, height, width);
+            float raisedArm = wave * (97 + 16 * MathUtils.sin(elapsed * 19));
+            float spread = 13 + 19 * air;
+            leftArm.rotation.setEulerAngles(0, -17 * air, -(spread + (side < 0 ? raisedArm : 0)));
+            rightArm.rotation.setEulerAngles(0, 17 * air, spread + (side > 0 ? raisedArm : 0));
+            leftLeg.rotation.setFromAxis(Vector3.X, 25 * side * air);
+            rightLeg.rotation.setFromAxis(Vector3.X, -25 * side * air);
+            instance.calculateTransforms();
+        }
+
+        private static float arch(float progress) {
+            return progress > 0 && progress < 1 ? MathUtils.sin(MathUtils.PI * progress) : 0;
         }
     }
 }

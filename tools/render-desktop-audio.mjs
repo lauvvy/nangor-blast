@@ -268,6 +268,16 @@ effect('menu-tap', .14, -5, (mix) => {
     mix.add(0, .13, .66, 0, chirp(430, 740, 37, .13));
     accent(mix, .010, 83, .22, .085);
 });
+effect('arena-loading', 3.25, -6, (mix) => {
+    const phrases = [[62, 65, 69, 74], [67, 70, 74, 72], [69, 65, 62, 74]];
+    phrases.forEach((phrase, index) => {
+        const start = .045 + index;
+        phrase.forEach((note, beat) => {
+            accent(mix, start + .25 * beat, note, beat === 0 ? .67 : .56, .39);
+        });
+        mix.add(start + .65, .54, .23, 0, pad(phrase[0] - 12, .54));
+    });
+});
 effect('footstep', .12, -6, (mix) => {
     mix.add(0, .10, .60, 0, chirp(170, 69, 65, .10));
     mix.add(.005, .10, .57, 0, brush(.10, 183));
@@ -313,15 +323,22 @@ effect('power-up', .58, -4, (mix) => {
     [74, 77, 81, 86].forEach((note, index) => accent(mix, index * .066, note, .57, .34));
     accent(mix, .226, 81, .19, .32);
 });
-effect('player-hurt', .36, -4, (mix) => {
-    mix.add(0, .24, .75, 0, chirp(520, 169, 16, .24));
-    mix.add(.089, .23, .54, 0, chirp(281, 95, 24, .23));
-    mix.add(0, .14, .26, 0, brush(.14, 238, true));
+effect('player-hurt', .23, -4, (mix) => {
+    mix.add(0, .20, .78, 0, chirp(512, 118, 21, .20));
+    mix.add(.014, .16, .47, 0, chirp(212, 66, 28, .16));
+    mix.add(0, .14, .25, 0, brush(.14, 238, true));
 });
 effect('player-down', .33, -5, (mix) => {
     mix.add(0, .25, .74, 0, chirp(845, 165, 17, .25));
     mix.add(.11, .20, .45, 0, chirp(290, 75, 24, .20));
     accent(mix, .14, 48, .23, .18);
+});
+effect('player-respawn', .60, -5, (mix) => {
+    // The next snapshot already shows the respawn. Give the life-loss sound a short lead.
+    accent(mix, .132, 74, .62, .27);
+    accent(mix, .194, 81, .75, .34);
+    accent(mix, .267, 86, .37, .30);
+    mix.add(.145, .44, .21, 0, pad(62, .44));
 });
 effect('hades-warning', .34, -6, (mix) => {
     mix.add(0, .144, .65, 0, chirp(368, 523, 21, .144));
@@ -355,13 +372,46 @@ effect('lava-erupt', .62, -4, (mix) => {
     mix.add(.083, .28, .35, 0, chirp(350, 180, 25, .28));
     mix.add(.185, .31, .31, 0, brush(.31, 836, true));
 });
-effect('win', 1.43, -4, (mix) => {
-    [67, 71, 74, 79, 83].forEach((note, index) => accent(mix, .11 + index * .108, note, .62, .55));
-    [55, 62, 67, 71, 79].forEach((note, index) => accent(mix, .57 + index * .025, note, .31, .70));
-    accent(mix, .81, 86, .21, .54);
+effect('win', 7.4, -5, (mix) => {
+    const melody = [
+        [.07, 67, .26], [.27, 71, .26], [.46, 74, .24], [.65, 79, .56],
+        [1.28, 76, .31], [1.64, 79, .34], [2.04, 83, .55], [2.64, 81, .36],
+        [3.04, 74, .25], [3.25, 78, .25], [3.47, 81, .34], [3.86, 86, .66],
+        [4.56, 83, .45], [5.04, 81, .30], [5.37, 86, .34], [5.76, 91, 1.46],
+    ];
+    melody.forEach(([start, note, length]) => {
+        mix.add(start, length, .43, 0, lead(note, length));
+        accent(mix, start, note, .32, length);
+    });
+    const chords = [[.03, 1.44, [55, 59, 62]], [1.48, 1.54, [48, 55, 64]],
+        [3.04, 1.48, [50, 57, 66]], [4.54, 1.21, [55, 62, 71]], [5.76, 1.62, [55, 59, 67, 74]]];
+    chords.forEach(([start, length, notes]) => {
+        notes.forEach(note => mix.add(start, length, .12, 0, pad(note, length)));
+        mix.add(start, Math.min(length, 1.05), .33, 0, bass(notes[0] - 12, Math.min(length, 1.05), true));
+    });
+    [.06, .84, 1.48, 2.22, 3.04, 3.85, 4.54, 5.29, 5.76].forEach((start, index) => {
+        mix.add(start, .22, .24, 0, kick(.22, true));
+        mix.add(start + .105, .22, .14, 0, brush(.22, 321 + index));
+    });
 });
-effect('lose', 1.24, -5, (mix) => {
-    // This intro leaves space for the impact when the last life and the round end together.
-    [69, 65, 62, 57].forEach((note, index) => accent(mix, .24 + index * .137, note, .59, .52));
-    mix.add(.63, .53, .32, 0, bass(38, .53, false));
+effect('lose', 6.8, -7, (mix) => {
+    // Leave room for the impact of the last hit, then let the melody settle down.
+    const melody = [
+        [.24, 74, .46], [.73, 72, .44], [1.19, 69, .66], [1.86, 65, .67],
+        [2.72, 69, .43], [3.17, 67, .52], [3.77, 64, .58], [4.55, 65, .46],
+        [5.06, 62, 1.55], [5.43, 69, 1.20],
+    ];
+    melody.forEach(([start, note, length]) => {
+        mix.add(start, length, .50, 0, mallet(note, length));
+        mix.add(start + .065, length, .17, 0, pad(note - 12, length));
+    });
+    const chords = [[.21, 1.53, [50, 53, 57]], [1.77, 1.26, [46, 53, 62]],
+        [3.04, 1.44, [48, 52, 55]], [4.50, 2.28, [50, 53, 57, 64]]];
+    chords.forEach(([start, length, notes]) => {
+        notes.forEach(note => mix.add(start, length, .16, 0, pad(note, length)));
+        mix.add(start, .90, .28, 0, bass(notes[0] - 12, .90, false));
+    });
+    mix.add(.19, .48, .21, 0, chirp(208, 59, 10, .48));
+    mix.add(2.03, .27, .12, 0, brush(.27, 124));
+    mix.add(4.53, .31, .12, 0, brush(.31, 227));
 });

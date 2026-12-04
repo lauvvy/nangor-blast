@@ -76,7 +76,7 @@ class DesktopAudioTest {
 
         assertEquals(Set.of(Effect.STEP, Effect.PICKUP),
                 DesktopAudio.effectsBetween(before, playing(3, -1, respawned)));
-        assertEquals(Set.of(Effect.HURT),
+        assertEquals(Set.of(Effect.HURT, Effect.RESPAWN),
                 DesktopAudio.effectsBetween(before, playing(2, -1, respawned, pickup)));
         assertTrue(DesktopAudio.effectsBetween(before, playing(3, -1, player)).isEmpty());
     }
@@ -118,6 +118,14 @@ class DesktopAudioTest {
         assertEquals(Set.of(Effect.PLAYER_DOWN), DesktopAudio.effectsBetween(before, firstDown));
         assertEquals(Set.of(Effect.PLAYER_DOWN), DesktopAudio.effectsBetween(before, secondDown));
         assertTrue(DesktopAudio.effectsBetween(secondDown, playing(1, 0)).isEmpty());
+    }
+
+    @Test
+    void playsBothLifeLossAndRespawnCuesOnceInCoOp() {
+        WorldSnapshot before = playing(3, 3);
+        WorldSnapshot after = playing(2, 2);
+        assertEquals(Set.of(Effect.HURT, Effect.RESPAWN), DesktopAudio.effectsBetween(before, after));
+        assertTrue(DesktopAudio.effectsBetween(after, playing(2, 2)).isEmpty());
     }
 
     private static Sprite sprite(long id, EntityKind kind, int col, int row) {

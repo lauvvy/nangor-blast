@@ -49,13 +49,6 @@ record DeeperStyle(int rgb, Skin skin, Outfit outfit, Helmet helmet) {
         return "#" + HEX.toHexDigits(rgb, 6);
     }
 
-    int dimRgb() {
-        int red = Math.round((rgb >>> 16) * .56f);
-        int green = Math.round((rgb >>> 8 & 0xFF) * .56f);
-        int blue = Math.round((rgb & 0xFF) * .56f);
-        return red << 16 | green << 8 | blue;
-    }
-
     private static boolean isRgb(int rgb) {
         return rgb >= 0 && rgb <= MAX_RGB;
     }

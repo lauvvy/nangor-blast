@@ -53,6 +53,7 @@ class DesktopSessionTest {
             assertEquals("Play Again", lose.panel().items().getFirst());
             assertEquals("Defeated 0 of 6", lose.panel().lines().get(1));
             assertEquals("Lives lost 0   Time left 0 s", lose.panel().lines().get(2));
+            assertEquals(new WorldSnapshot.RoundStats(0, 6, 0), lose.panel().roundStats());
 
             typed(input, Keys.NUM_1, '1');
             WorldSnapshot win = await(session, input, s -> s.state() == GameState.WIN && s.panel() != null);

@@ -37,12 +37,15 @@ final class GameOverlay implements Disposable {
     private static final float SIDE_CARD = 326;
     private static final float MODAL_CARD = 484;
     private static final float PAUSE_CARD = 512;
-    private static final float HELP_CARD = 580;
+    private static final float HELP_CARD = 680;
+    private static final float LONG_CARD = 580;
+    private static final float RESULT_CARD = 608;
 
     private final Stage stage = new Stage(new ExtendViewport(720, 560));
     private final OverlayTheme theme = new OverlayTheme();
     private final KeyBindings bindings;
     private final Consumer<Action> choose;
+    private final HowToPlayGuide guide;
     private final Table veil = layer();
     private final Table hudLayer = layer();
     private final Table modal = layer();
@@ -65,6 +68,7 @@ final class GameOverlay implements Disposable {
     GameOverlay(KeyBindings bindings, Consumer<Action> choose, Runnable openAudio) {
         this.bindings = Objects.requireNonNull(bindings);
         this.choose = Objects.requireNonNull(choose);
+        guide = new HowToPlayGuide(bindings, theme);
         stage.addActor(veil);
         stage.addActor(hudLayer);
         stage.addActor(modal);
@@ -154,7 +158,7 @@ final class GameOverlay implements Disposable {
             stage.cancelTouchFocus();
             stage.setKeyboardFocus(null);
             sideMenu = wideMainMenu;
-            layoutMenu(next, snapshot.state());
+            layoutMenu(next, snapshot);
         }
         if (next != null && (layoutChanged || !next.equals(previousPanel))) {
             for (int i = 0; i < choices.size(); i++) {
@@ -186,7 +190,7 @@ final class GameOverlay implements Disposable {
         String name = info.selectedBomb().name().toLowerCase(Locale.ROOT);
         bomb.setText(Character.toUpperCase(name.charAt(0)) + name.substring(1));
         score.setText(Integer.toString(info.score()));
-        clock.setText(String.format(Locale.ROOT, "%d:%02d", info.secondsLeft() / 60, info.secondsLeft() % 60));
+        clock.setText(formatTime(info.secondsLeft()));
         clock.setColor(info.secondsLeft() < 30 ? OverlayTheme.DANGER : OverlayTheme.INK);
     }
 
@@ -207,17 +211,20 @@ final class GameOverlay implements Disposable {
         }
     }
 
-    private void layoutMenu(Panel screen, GameState state) {
+    private void layoutMenu(Panel screen, WorldSnapshot snapshot) {
+        GameState state = snapshot.state();
         boolean paused = state == GameState.PAUSED;
+        boolean help = screen != null && screen.title().equals("How to Play");
+        boolean result = screen != null && screen.roundStats() != null;
+        boolean longText = screen != null && screen.lines().size() > 3;
         modal.align(sideMenu ? Align.left : Align.center);
         modal.pad(sideMenu ? INSET : 0);
         if (paused) {
             modal.padTop(hud.getPrefHeight() + INSET).padBottom(28);
         }
         panel.setBackground(paused ? theme.pauseCard : theme.menu);
-        panel.padBottom(paused ? 43 : 33);
-        boolean help = screen != null && screen.lines().size() > 3;
-        float width = paused ? PAUSE_CARD : (help ? HELP_CARD : MODAL_CARD);
+        panel.padTop(help ? 16 : 21).padBottom(help ? 27 : (paused ? 43 : 33));
+        float width = result ? RESULT_CARD : (help ? HELP_CARD : (paused ? PAUSE_CARD : (longText ? LONG_CARD : MODAL_CARD)));
         modal.getCell(panel).width(sideMenu ? SIDE_CARD : width);
         modal.invalidateHierarchy();
         panel.clearChildren();
@@ -225,31 +232,28 @@ final class GameOverlay implements Disposable {
         if (screen == null) {
             return;
         }
+        if (result) {
+            layoutResult(screen, snapshot);
+            panel.add(message).growX().left().padTop(4).row();
+            return;
+        }
 
         title.setText(sideMenu ? screen.title().replace(" ", "\n") : screen.title());
+        title.setFontScale(help ? .80f : 1);
         title.setColor(switch (state) {
             case WIN -> OverlayTheme.SUCCESS;
             case LOSE -> OverlayTheme.DANGER;
             default -> OverlayTheme.INK;
         });
-        panel.add(title).left().padBottom(6).growX().row();
-        Table accent = new Table();
-        accent.setBackground(theme.rail);
-        panel.add(accent).width(42).height(3).left().padBottom(12).row();
-        for (String line : screen.lines()) {
-            Label label = new Label(line.strip(), help ? theme.helpText : theme.paragraph);
-            label.setWrap(true);
-            panel.add(label).left().growX().padBottom(help ? 2 : 4).row();
-        }
-        if (!screen.lines().isEmpty()) {
-            panel.add().height(10).row();
+        panel.add(title).left().padBottom(help ? 9 : 6).growX().row();
+        if (help) {
+            panel.add(guide).growX().padBottom(10).row();
+        } else {
+            addPanelLines(screen.lines(), longText);
         }
         for (int i = 0; i < screen.items().size(); i++) {
-            Action action = CHOICES.get(i);
-            MenuChoice option = option(screen.items().get(i), action);
-            option.button().setName("menu-option-" + i);
-            choices.add(option);
-            panel.add(option.button()).height(paused ? 51 : 48).growX().padBottom(paused ? 4 : 6).row();
+            panel.add(addChoice(screen, i, theme.buttons)).height(help ? 42 : (paused ? 51 : 48))
+                    .growX().padBottom(paused ? 4 : 6).row();
         }
         if (paused) {
             panel.add(audioButton).height(48).growX().padBottom(6).row();
@@ -257,13 +261,42 @@ final class GameOverlay implements Disposable {
         panel.add(message).growX().left().padTop(4).row();
     }
 
-    private MenuChoice option(String text, Action action) {
-        Button button = new Button(theme.buttons);
+    private void layoutResult(Panel screen, WorldSnapshot snapshot) {
+        boolean won = snapshot.state() == GameState.WIN;
+        panel.add(new RoundResultView(won, screen, snapshot.hud(), theme)).growX().padBottom(14).row();
+        panel.add(addChoice(screen, 0, won ? theme.victoryAction : theme.defeatAction))
+                .growX().height(54).padBottom(7).row();
+        Table otherChoices = new Table();
+        for (int index = 1; index < screen.items().size(); index++) {
+            otherChoices.add(addChoice(screen, index, theme.buttons)).uniformX().growX()
+                    .height(47).padRight(index < screen.items().size() - 1 ? 8 : 0);
+        }
+        panel.add(otherChoices).growX().row();
+    }
+
+    private void addPanelLines(List<String> lines, boolean longText) {
+        Table accent = new Table();
+        accent.setBackground(theme.rail);
+        panel.add(accent).width(42).height(3).left().padBottom(12).row();
+        for (String line : lines) {
+            Label label = new Label(line.strip(), longText ? theme.helpText : theme.paragraph);
+            label.setWrap(true);
+            panel.add(label).left().growX().padBottom(longText ? 2 : 4).row();
+        }
+        if (!lines.isEmpty()) {
+            panel.add().height(10).row();
+        }
+    }
+
+    private Button addChoice(Panel screen, int index, ButtonStyle style) {
+        Action action = CHOICES.get(index);
+        Button button = new Button(style);
+        button.setName("menu-option-" + index);
         button.setProgrammaticChangeEvents(false);
         var marker = new Label(" ", theme.highlight);
         button.pad(0, 12, 0, 21);
         button.add(marker).width(24).left();
-        button.add(new Label(text, theme.paragraph)).expandX().left();
+        button.add(new Label(screen.items().get(index), theme.paragraph)).expandX().left();
         button.add(new Label(bindings.label(action), theme.secondary)).right().padLeft(10);
         button.addListener(new ClickListener() {
             @Override
@@ -271,7 +304,8 @@ final class GameOverlay implements Disposable {
                 choose.accept(action);
             }
         });
-        return new MenuChoice(button, marker);
+        choices.add(new MenuChoice(button, marker));
+        return button;
     }
 
     private void addMetric(Table row, String label, Actor value, float width) {
@@ -302,12 +336,16 @@ final class GameOverlay implements Disposable {
         return Math.round(units * Gdx.graphics.getHeight() / stage.getViewport().getWorldHeight());
     }
 
+    static String formatTime(int seconds) {
+        return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+    }
+
     private static boolean sameScreen(Panel before, Panel after) {
         if (before == null || after == null) {
             return before == after;
         }
         return before.title().equals(after.title()) && before.lines().equals(after.lines())
-                && before.items().equals(after.items());
+                && before.items().equals(after.items()) && Objects.equals(before.roundStats(), after.roundStats());
     }
 
     private static Table layer() {

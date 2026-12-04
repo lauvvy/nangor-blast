@@ -30,6 +30,7 @@ import nangorblast.core.EntityKind;
 import nangorblast.view.gui.DeeperStyle.Helmet;
 import nangorblast.view.gui.DeeperStyle.Outfit;
 import nangorblast.view.gui.DeeperStyle.Skin;
+import nangorblast.view.WorldSnapshot.BossAttackType;
 import nangorblast.view.WorldSnapshot.Sprite;
 
 /** Low-poly Red Mountain geometry, shared by all instances in the scene. */
@@ -39,6 +40,9 @@ final class StageModels implements Disposable {
     static final String RIGHT_ARM = "right-arm";
     static final String LEFT_LEG = "left-leg";
     static final String RIGHT_LEG = "right-leg";
+    static final String BOSS_LEFT_ARM = "hades-left-arm";
+    static final String BOSS_RIGHT_ARM = "hades-right-arm";
+    static final String BOSS_CORE = "hades-core";
     private static final long VERTICES = Usage.Position | Usage.Normal;
     private static final int ROCK_DARK = 0x292640;
     private static final int BASALT = 0x5D5477;
@@ -60,6 +64,7 @@ final class StageModels implements Disposable {
     private final ModelBuilder builder = new ModelBuilder();
     private final Array<Model> owned = new Array<>();
     private final EnumMap<EntityKind, Model> sprites = new EnumMap<>(EntityKind.class);
+    private final EnumMap<BossAttackType, Model> bossImpacts = new EnumMap<>(BossAttackType.class);
     private final Map<PlayerGeometry, Model> players = new HashMap<>();
 
     final Model base = cube(ROCK_DARK);
@@ -67,6 +72,8 @@ final class StageModels implements Disposable {
     final Model deck = cube(0x485D8C);
     final Model rim = trim();
     final Model contactShadow = contactShadow();
+    final Model respawnLight = groundDisk("respawn-light", 0xC5FFF4, new float[] {.23f, .37f, .51f},
+            new float[] {.88f, .43f, 0}, GL20.GL_ONE);
     final Model crystals = crystals();
     final Model crystalGlint = crystalGlint();
     final Model lavaBubble = lavaBubble();
@@ -86,6 +93,11 @@ final class StageModels implements Disposable {
         for (EntityKind kind : EntityKind.values()) {
             sprites.put(kind, sprite(kind));
         }
+        for (BossAttackType attack : BossAttackType.values()) {
+            if (attack != BossAttackType.NONE) {
+                bossImpacts.put(attack, buildBossImpact(attack));
+            }
+        }
     }
 
     Model model(Sprite sprite, DeeperStyle style) {
@@ -104,8 +116,8 @@ final class StageModels implements Disposable {
         return sprites.get(kind);
     }
 
-    static void tintPlayer(ModelInstance instance, DeeperStyle style, boolean dim) {
-        int rgba = ((dim ? style.dimRgb() : style.rgb()) << 8) | 0xFF;
+    static void tintPlayer(ModelInstance instance, DeeperStyle style) {
+        int rgba = (style.rgb() << 8) | 0xFF;
         for (Material material : instance.materials) {
             if (SUIT_TINT.equals(material.id)) {
                 ColorAttribute diffuse = (ColorAttribute) material.get(ColorAttribute.Diffuse);
@@ -115,7 +127,7 @@ final class StageModels implements Disposable {
                 Color.rgba8888ToColor(diffuse.color, rgba);
                 Color base = diffuse.color;
                 float lightness = .24f * base.r + .67f * base.g + .09f * base.b;
-                base.lerp(lightness > .57f ? Color.BLACK : Color.WHITE, dim ? .33f : .53f);
+                base.lerp(lightness > .57f ? Color.BLACK : Color.WHITE, .53f);
             }
         }
         for (Node node : instance.nodes) {
@@ -145,6 +157,10 @@ final class StageModels implements Disposable {
             case LAVA_ERUPTING -> lavaPlume;
             default -> null;
         };
+    }
+
+    Model bossImpact(BossAttackType attack) {
+        return bossImpacts.get(attack);
     }
 
     private Model sprite(EntityKind kind) {
@@ -207,24 +223,28 @@ final class StageModels implements Disposable {
     }
 
     private Model contactShadow() {
+        return groundDisk("soft-contact-shadow", 0x151832, new float[] {.28f, .46f, .62f},
+                new float[] {.40f, .28f, 0}, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    private Model groundDisk(String name, int rgb, float[] radii, float[] opacity, int destinationBlend) {
         builder.begin();
-        Material material = new Material(new BlendingAttribute(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA),
+        Material material = new Material(new BlendingAttribute(GL20.GL_SRC_ALPHA, destinationBlend),
                 new DepthTestAttribute(GL20.GL_LEQUAL, false));
-        MeshPartBuilder part = builder.part("soft-contact-shadow", GL20.GL_TRIANGLES,
+        MeshPartBuilder part = builder.part(name, GL20.GL_TRIANGLES,
                 Usage.Position | Usage.ColorUnpacked, material);
-        Color umbra = new Color(0x15183266);
+        Color color = new Color((rgb << 8) | 0xFF);
+        color.a = opacity[0];
         VertexInfo vertex = new VertexInfo();
-        short center = part.vertex(vertex.setPos(0, 0, 0).setCol(umbra));
+        short center = part.vertex(vertex.setPos(0, 0, 0).setCol(color));
         int sides = 24;
-        short[][] rings = new short[3][sides];
-        float[] radii = {.28f, .46f, .62f};
-        float[] opacity = {.40f, .28f, 0};
+        short[][] rings = new short[radii.length][sides];
         for (int ring = 0; ring < rings.length; ring++) {
-            umbra.a = opacity[ring];
+            color.a = opacity[ring];
             for (int side = 0; side < sides; side++) {
                 float angle = side * MathUtils.PI2 / sides;
                 rings[ring][side] = part.vertex(vertex.setPos(radii[ring] * MathUtils.cos(angle),
-                        0, radii[ring] * MathUtils.sin(angle)).setCol(umbra));
+                        0, radii[ring] * MathUtils.sin(angle)).setCol(color));
             }
         }
         for (int side = 0; side < sides; side++) {
@@ -530,6 +550,7 @@ final class StageModels implements Disposable {
 
     private Model boss() {
         builder.begin();
+        builder.node().id = "hades-body";
         MeshPartBuilder obsidian = part("obsidian", IRON);
         box(obsidian, 0, .10f, 0, .78f, .20f, .74f);
         box(obsidian, -.28f, 1.15f, .04f, .16f, .38f, .23f);
@@ -537,12 +558,64 @@ final class StageModels implements Disposable {
         MeshPartBuilder armor = part("armor", 0xE53935);
         box(armor, 0, .46f, 0, .72f, .58f, .65f);
         box(armor, 0, .86f, 0, .60f, .32f, .58f);
-        box(armor, -.40f, .56f, 0, .17f, .38f, .53f);
-        box(armor, .40f, .56f, 0, .17f, .38f, .53f);
-        var heat = part("heat", AMBER);
+        Material core = new Material(BOSS_CORE, ColorAttribute.createDiffuse(new Color(0xFFD54FFF)),
+                ColorAttribute.createEmissive(.14f, .07f, .02f, 1));
+        var heat = builder.part("heat", GL20.GL_TRIANGLES, VERTICES, core);
         box(heat, 0, .88f, .30f, .35f, .07f, .05f);
         box(heat, 0, .47f, .34f, .19f, .20f, .03f);
+        box(heat, 0, 1.038f, .115f, .24f, .045f, .10f);
+        bossArm(BOSS_LEFT_ARM, -.40f);
+        bossArm(BOSS_RIGHT_ARM, .40f);
         return finish();
+    }
+
+    private void bossArm(String name, float x) {
+        Node shoulder = builder.node();
+        shoulder.id = name;
+        shoulder.translation.set(x, .69f, 0);
+        box(part(name + "-armor", 0xE53935), 0, -.13f, 0, .17f, .38f, .53f);
+        box(part(name + "-gauntlet", 0x823138), 0, -.26f, .031f, .195f, .14f, .44f);
+    }
+
+    private Model buildBossImpact(BossAttackType attack) {
+        builder.begin();
+        switch (attack) {
+            case HEAVY_PUNCH -> {
+                var wave = glowingPart("punch-wave", 0xFF682E, .37f);
+                box(wave, 0, .044f, -.03f, .69f, .074f, .88f);
+                var spark = glowingPart("punch-core", 0xFFE09A, .44f);
+                rotatedBox(spark, -.162f, .113f, .10f, .085f, .115f, .42f, 48);
+                rotatedBox(spark, .162f, .113f, .10f, .085f, .115f, .42f, -48);
+            }
+            case SPIN -> {
+                var sweep = glowingPart("spin-sweep", 0xDE85FF, .48f);
+                torus(sweep, .117f, 0, .35f, .035f);
+                var spark = glowingPart("spin-sparks", 0xFFE0FC, .48f);
+                rotatedBox(spark, -.29f, .19f, .19f, .068f, .144f, .22f, 41);
+                rotatedBox(spark, .29f, .22f, -.19f, .068f, .125f, .22f, 41);
+            }
+            case BEAM -> {
+                box(glowingPart("beam-sheath", 0x4CC9F7, .56f),
+                        0, .24f, 0, .51f, .21f, .997f);
+                box(glowingPart("beam-core", 0xCCFFF9, .52f),
+                        0, .286f, 0, .192f, .076f, .997f);
+            }
+            case GROUND_SLAM -> {
+                beveledSquare(glowingPart("slam-floor", 0xFF6249, .31f), .87f, .008f, .043f, .018f);
+                var sparks = glowingPart("slam-fragments", 0xFFBA59, .38f);
+                crystal(sparks, -.25f, .048f, -.14f, .12f, .42f);
+                crystal(sparks, .22f, .031f, .19f, .14f, .56f);
+                crystal(sparks, -.093f, .045f, .27f, .09f, .32f);
+            }
+            case NONE, OTHER -> beveledSquare(glowingPart("attack-impact", 0xFF864D, .32f),
+                    .83f, .007f, .063f, .018f);
+        }
+        Model model = finish();
+        for (Material material : model.materials) {
+            material.set(new BlendingAttribute(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA),
+                    new DepthTestAttribute(GL20.GL_LEQUAL, false));
+        }
+        return model;
     }
 
     private Model exit(int lamp) {

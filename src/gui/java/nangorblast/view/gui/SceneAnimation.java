@@ -8,6 +8,7 @@ import nangorblast.core.EntityKind;
 import nangorblast.core.GameState;
 import nangorblast.core.Position;
 import nangorblast.view.WorldSnapshot;
+import nangorblast.view.WorldSnapshot.BossView;
 import nangorblast.view.WorldSnapshot.Sprite;
 
 /** Window-side animation clock and tracks. These poses never affect collisions or timers. */
@@ -18,6 +19,8 @@ final class SceneAnimation {
     private static final float EXPLOSION_SECONDS = 0.5f;
     private static final float BOMB_BOUNCE_SECONDS = 0.24f;
     private static final float BLOCK_BURST_SECONDS = .48f;
+    private static final float RESPAWN_LIGHT_RISE = .13f;
+    private static final float RESPAWN_LIGHT_SECONDS = .54f;
     private static final float[] BUBBLE_X = {-.21f, .20f, .045f};
     private static final float[] BUBBLE_Z = {.10f, -.19f, .225f};
     static final int LAVA_BUBBLE_COUNT = BUBBLE_X.length;
@@ -25,6 +28,7 @@ final class SceneAnimation {
     private final Map<Position, Double> warnings = new HashMap<>();
     private final Map<Position, BlockBurst> blockBursts = new HashMap<>();
     private WorldSnapshot previous;
+    private double snapshotTime;
     private double time;
     private double backdropTime;
     private long revision;
@@ -48,6 +52,7 @@ final class SceneAnimation {
         private float seconds;
         private double started;
         private double appeared;
+        private double respawnedAt = Double.NEGATIVE_INFINITY;
         private long seen;
         private float fromHeading;
         private float toHeading;
@@ -152,12 +157,18 @@ final class SceneAnimation {
         for (Sprite sprite : snapshot.sprites()) {
             if (animates(sprite)) {
                 Track track = tracks.computeIfAbsent(sprite.id(), ignored -> new Track(sprite, time));
-                boolean respawned = switch (sprite.kind()) {
+                boolean lostPlayerLife = switch (sprite.kind()) {
                     case PLAYER -> lostLife;
                     case PLAYER_TWO -> secondLostLife;
                     default -> false;
                 };
-                track.update(sprite, time, respawned);
+                track.update(sprite, time, lostPlayerLife);
+                if (lostPlayerLife && state == GameState.PLAYING) {
+                    int lives = sprite.kind() == EntityKind.PLAYER ? snapshot.hud().lives() : snapshot.hud().secondLives();
+                    if (lives > 0) {
+                        track.respawnedAt = time;
+                    }
+                }
                 track.seen = revision;
             }
         }
@@ -167,6 +178,13 @@ final class SceneAnimation {
             warnings.putIfAbsent(warning, time);
         }
         previous = snapshot;
+        snapshotTime = time;
+    }
+
+    float bossProgress(BossView boss) {
+        float duration = boss.duration();
+        float sinceSnapshot = (float) Math.min(time - snapshotTime, MAX_FRAME_SECONDS);
+        return duration <= 0 ? 1 : clamp((duration - boss.remaining() + sinceSnapshot) / duration);
     }
 
     double backdropTime() {
@@ -221,7 +239,7 @@ final class SceneAnimation {
 
     static boolean animates(Sprite sprite) {
         return sprite.stepSeconds() > 0 || switch (sprite.kind()) {
-            case PLAYER, PLAYER_TWO, BOMB_NORMAL, BOMB_PUMPED, BOMB_REMOTE,
+            case PLAYER, PLAYER_TWO, BOSS, BOMB_NORMAL, BOMB_PUMPED, BOMB_REMOTE,
                     EXPLOSION, LAVA_DORMANT, LAVA_WARNING, LAVA_ERUPTING -> true;
             default -> false;
         };
@@ -265,6 +283,17 @@ final class SceneAnimation {
         Pose travel = track.walkingPose(time);
         Pose body = new Pose(travel.x(), travel.y() + .025f * hop, travel.z(), width, height);
         return new PlayerPose(body, track.heading(progress), 10 * hop, -6 * stride, stride, 6 * landing);
+    }
+
+    float respawnGlow(Sprite sprite) {
+        Track track = tracks.get(sprite.id());
+        if (track == null) {
+            return 0;
+        }
+        float age = (float) (time - track.respawnedAt);
+        float rise = smooth(clamp(age / RESPAWN_LIGHT_RISE));
+        float fade = smooth(clamp((age - RESPAWN_LIGHT_RISE) / (RESPAWN_LIGHT_SECONDS - RESPAWN_LIGHT_RISE)));
+        return rise * (1 - fade);
     }
 
     private static Pose bombBounce(Pose center, float age) {

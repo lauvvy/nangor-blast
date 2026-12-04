@@ -6,6 +6,7 @@ import nangorblast.core.EventBus;
 import nangorblast.core.PlayerDamaged;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Hostile;
+import nangorblast.view.WorldSnapshot.RoundStats;
 
 public final class RunStats {
     private final int hostileTotal;
@@ -30,5 +31,9 @@ public final class RunStats {
         return List.of(
             "Defeated " + defeated + " of " + hostileTotal,
             "Lives lost " + livesLost + "   Time left " + secondsLeft + " s");
+    }
+
+    public RoundStats snapshot() {
+        return new RoundStats(defeated, hostileTotal, livesLost);
     }
 }
