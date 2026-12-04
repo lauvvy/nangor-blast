@@ -1,5 +1,6 @@
 package nangorblast.app;
 
+import com.badlogic.gdx.Files.FileType;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3WindowAdapter;
@@ -19,6 +20,9 @@ public final class DesktopMain {
         GuiInput input = new GuiInput(bindings);
         Lwjgl3ApplicationConfiguration window = new Lwjgl3ApplicationConfiguration();
         window.setTitle(GuiPreview.TITLE);
+        window.setWindowIcon(FileType.Internal,
+                "art/nangor-blast-icon-16.png", "art/nangor-blast-icon-32.png",
+                "art/nangor-blast-icon-48.png", "art/nangor-blast-icon-128.png");
         window.setWindowedMode(1100, 760);
         window.setWindowSizeLimits(420, 320, -1, -1);
         window.useVsync(true);
