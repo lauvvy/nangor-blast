@@ -103,14 +103,25 @@ public final class GameFactory {
         return newLoop(world, commands, flow, new LifeSystem());
     }
 
+    /** With the caller's {@link LifeSystem} (the GUI sets its own respawn protection). */
     static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow, LifeSystem lives) {
+        return newLoop(world, commands, flow, lives, RedMountainWorld.readConfig());
+    }
+
+    /** With an explicit configuration (M-05): tick rate and bomb fuses. */
+    static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow, GameConfig config) {
+        return newLoop(world, commands, flow, new LifeSystem(), config);
+    }
+
+    static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow, LifeSystem lives,
+                            GameConfig config) {
         RunStats stats = RunStats.listenTo(world);
         flow.setSummary(stats::lines);
         PlayerSystem players = new PlayerSystem();
         BombSystem bombs = new BombSystem(config.normalFuseSeconds(), config.pumpedFuseSeconds());
         ScoreSystem.attachTo(world);
-        return new GameLoop(world, commands, handlers(players, flow), systems(players, lives),
-                GameLoop.DEFAULT_TICKS_PER_SECOND, GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
+        return new GameLoop(world, commands, handlers(players, flow, bombs), systems(players, bombs, lives),
+                config.ticksPerSecond(), GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
                 w -> {
                     var panel = flow.panel();
                     if (panel != null && (w.state() == GameState.WIN || w.state() == GameState.LOSE)) {
@@ -131,10 +142,14 @@ public final class GameFactory {
 
     /** Every system, in tick order (ARCHITECTURE.md, "Order of work inside one tick"). */
     public static List<GameSystem> systems(PlayerSystem players) {
-        return systems(players, new LifeSystem());
+        return systems(players, new BombSystem());
     }
 
-    private static List<GameSystem> systems(PlayerSystem players, LifeSystem lives) {
+    public static List<GameSystem> systems(PlayerSystem players, BombSystem bombs) {
+        return systems(players, bombs, new LifeSystem());
+    }
+
+    private static List<GameSystem> systems(PlayerSystem players, BombSystem bombs, LifeSystem lives) {
         return List.of(
                 players, // 1
                 new EnemySystem(),
