@@ -50,6 +50,7 @@ Aturan pengisian:
 | 4 Desember 2026 | `X-07` audio loading, respawn, dan hasil ronde | Menambahkan audio saat loading dan respawn, fanfare kemenangan 7,4 detik, dan melodi Game Over 6,8 detik. Uji OpenAL memeriksa pemutaran sekali, SFX senyap pada level 0, dan penghentian audio saat keluar dari panel hasil. |
 | 4 Desember 2026 | `X-01` dokumentasi lima design pattern | Mencocokkan Strategy, Simple Factory, Observer, Command, dan Adapter dengan implementasi Java. Menambahkan tautan ke kelas yang menerapkan setiap pola dan menjelaskan alasannya di `ARCHITECTURE.md`. Build JDK 21 berhasil dan 362 tes lulus. |
 | 4 Desember 2026 | `G-03` dan `G-04` animasi hati saat kehilangan nyawa | Hati yang hilang membesar lalu pecah dengan percikan kecil. Uji GUI di Windows pada 1100 × 760 dan 420 × 320 memeriksa mode solo, indikator tiap pemain di Co-op, hati bonus, dan animasi hati terakhir sebelum Game Over. Setelah menggabungkan perubahan dari `main` ke branch GUI, sambungan konfigurasi M-05 diperbaiki dan build JDK 21 lulus 428 tes. Commit animasi `c23f044` dan perbaikan build `76c34a2` sudah ada di `feat/G-04-gui-animation`. |
+| 4 Desember 2026 | Pembaruan status tugas di TODO | Mengubah status 7 tugas dari Pending dan 8 tugas dari In progress menjadi Done di `feat/G-04-gui-animation`. |
 
 ## Marshall Farrell Attalla K / 18225062
 
