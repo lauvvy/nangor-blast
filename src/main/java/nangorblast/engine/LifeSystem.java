@@ -44,7 +44,7 @@ public final class LifeSystem implements GameSystem {
     }
 
     private void update(GameWorld world, Player player, boolean coop, double dt) {
-        int last = lastLives.getOrDefault(player.playerIndex(), Player.START_LIVES);
+        int last = lastLives.getOrDefault(player.playerIndex(), player.startLives());
         if (player.lives() < last) {
             world.bus().publish(new PlayerDamaged(player.playerIndex(), player.lives()));
         }
