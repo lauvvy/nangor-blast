@@ -28,7 +28,7 @@ The status column follows [`TODO.md`](docs/TODO.md). Updated on 4 December 2026.
 | B02 | Bomb Kick (bonus) | Done |
 | B03 | Map Maker (bonus) | Available in the terminal and desktop |
 | B04 | Local Multiplayer (bonus) | Implemented in the terminal and desktop |
-| B05 | Five design patterns (bonus) | Not started |
+| B05 | Five design patterns (bonus) | Done |
 | BXX | Creativity feature (bonus), Run summary on the Game Over screen | Done |
 
 ## Screenshot or Demo
