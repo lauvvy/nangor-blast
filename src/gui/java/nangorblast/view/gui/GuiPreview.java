@@ -139,6 +139,8 @@ public final class GuiPreview extends ApplicationAdapter {
             if (showingLobby != mainMenu) {
                 if (showingLobby) {
                     saveAppearance();
+                } else {
+                    overlay.resetHud();
                 }
                 showingLobby = mainMenu;
                 input.clearKeys();

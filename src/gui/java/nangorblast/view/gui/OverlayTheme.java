@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.scenes.scene2d.ui.Button.ButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle;
@@ -64,7 +65,10 @@ final class OverlayTheme implements Disposable {
     final Drawable resultSpark = resultParticle(true);
     final Drawable resultPuff = resultParticle(false);
     private final Map<BombType, Drawable> guideBombs = bombIcons();
-    final Drawable fullHeart = new TextureRegionDrawable(heartTexture(true));
+    private final Texture heart = heartTexture(true);
+    final Drawable fullHeart = new TextureRegionDrawable(heart);
+    final TextureRegionDrawable leftHeart = heartHalf(0);
+    final TextureRegionDrawable rightHeart = heartHalf(heart.getWidth() / 2);
     final Drawable emptyHeart = new TextureRegionDrawable(heartTexture(false));
     final ButtonStyle buttons = buttonStyle();
     final ButtonStyle pauseButton = pauseButtonStyle();
@@ -236,6 +240,10 @@ final class OverlayTheme implements Disposable {
         } finally {
             pix.dispose();
         }
+    }
+
+    private TextureRegionDrawable heartHalf(int left) {
+        return new TextureRegionDrawable(new TextureRegion(heart, left, 0, heart.getWidth() / 2, heart.getHeight()));
     }
 
     private static boolean insideHeart(double x, double y) {
