@@ -372,46 +372,86 @@ effect('lava-erupt', .62, -4, (mix) => {
     mix.add(.083, .28, .35, 0, chirp(350, 180, 25, .28));
     mix.add(.185, .31, .31, 0, brush(.31, 836, true));
 });
-effect('win', 7.4, -5, (mix) => {
+function resultHorn(note, length) {
+    const frequency = hz(note);
+    return (time) => {
+        const phase = tau * (frequency * time);
+        const pulse = phase + .075 * Math.sin(tau * 5.3 * time);
+        const body = .78 * Math.sin(pulse) + .36 * Math.sin(2 * pulse - .4)
+            + .24 * Math.sin(3 * pulse + .7) + .13 * Math.sin(4 * pulse) + .08 * Math.sin(5 * pulse);
+        return noteEnvelope(time, length, .009, .095) * (.78 + .22 * Math.exp(-5 * time)) * body;
+    };
+}
+
+function resultCue(name, duration, peak, score) {
+    const mix = new Mix(duration);
+    score(mix);
+    // Round the summed brass and drum peaks before normalizing the cue.
+    for (let index = 0; index < mix.frames; index++) {
+        mix.left[index] = Math.tanh(1.18 * mix.left[index]);
+    }
+    mix.save(name, peak);
+}
+
+resultCue('win', 7.4, -3, (mix) => {
     const melody = [
-        [.07, 67, .26], [.27, 71, .26], [.46, 74, .24], [.65, 79, .56],
+        [.025, 67, .20], [.22, 71, .21], [.41, 74, .24], [.63, 79, .62],
         [1.28, 76, .31], [1.64, 79, .34], [2.04, 83, .55], [2.64, 81, .36],
         [3.04, 74, .25], [3.25, 78, .25], [3.47, 81, .34], [3.86, 86, .66],
-        [4.56, 83, .45], [5.04, 81, .30], [5.37, 86, .34], [5.76, 91, 1.46],
+        [4.56, 83, .45], [5.04, 81, .30], [5.37, 86, .34], [5.76, 91, 1.38],
     ];
     melody.forEach(([start, note, length]) => {
-        mix.add(start, length, .43, 0, lead(note, length));
-        accent(mix, start, note, .32, length);
+        mix.add(start, length, start < 1.25 ? .76 : .62, 0, resultHorn(note, length));
+        accent(mix, start + .012, note + 12, .21, Math.min(length, .45));
     });
+    // Punch in with a major chord and finish with the whole brass stack.
+    for (const [start, length, notes] of [[.018, .19, [55, 59, 62]], [5.76, 1.45, [55, 62, 67, 71]]]) {
+        notes.forEach(note => mix.add(start, length, .19, 0, resultHorn(note, length)));
+        const crash = bandNoise(829 + Math.round(start * 100), 1300, 6900);
+        mix.add(start, .65, .31, 0,
+            time => noteEnvelope(time, .65, .004, .17) * Math.exp(-7 * time) * crash());
+    }
     const chords = [[.03, 1.44, [55, 59, 62]], [1.48, 1.54, [48, 55, 64]],
         [3.04, 1.48, [50, 57, 66]], [4.54, 1.21, [55, 62, 71]], [5.76, 1.62, [55, 59, 67, 74]]];
     chords.forEach(([start, length, notes]) => {
-        notes.forEach(note => mix.add(start, length, .12, 0, pad(note, length)));
-        mix.add(start, Math.min(length, 1.05), .33, 0, bass(notes[0] - 12, Math.min(length, 1.05), true));
+        notes.forEach(note => mix.add(start, length, .14, 0, pad(note, length)));
+        const bassLength = Math.min(length, 1.05);
+        mix.add(start, bassLength, .38, 0, bass(notes[0] - 12, bassLength, true));
     });
-    [.06, .84, 1.48, 2.22, 3.04, 3.85, 4.54, 5.29, 5.76].forEach((start, index) => {
-        mix.add(start, .22, .24, 0, kick(.22, true));
-        mix.add(start + .105, .22, .14, 0, brush(.22, 321 + index));
+    [.018, .41, .85, 1.48, 2.22, 3.04, 3.85, 4.54, 5.29, 5.76].forEach((start, index) => {
+        mix.add(start, .22, .41, 0, kick(.22, true));
+        mix.add(start + .10, .22, .30, 0, brush(.22, 321 + index, true));
     });
 });
-effect('lose', 6.8, -7, (mix) => {
-    // Leave room for the impact of the last hit, then let the melody settle down.
-    const melody = [
-        [.24, 74, .46], [.73, 72, .44], [1.19, 69, .66], [1.86, 65, .67],
-        [2.72, 69, .43], [3.17, 67, .52], [3.77, 64, .58], [4.55, 65, .46],
-        [5.06, 62, 1.55], [5.43, 69, 1.20],
+function arcadePulse(note, length) {
+    const frequency = hz(note);
+    return (time) => {
+        const phase = tau * frequency * time;
+        const pulse = .77 * Math.sin(phase) + .24 * Math.sin(3 * phase)
+            + .13 * Math.sin(5 * phase) + .055 * Math.sin(7 * phase);
+        return noteEnvelope(time, length, .006, .035) * (.72 + .28 * Math.exp(-12 * time)) * pulse;
+    };
+}
+
+resultCue('lose', 5.8, -3.2, (mix) => {
+    // Short paired bleeps, a bouncing reply, then one last power-down.
+    const bleeps = [
+        [.04, 69, .13], [.22, 64, .23], [.61, 69, .13], [.80, 64, .24],
+        [1.22, 67, .11], [1.39, 62, .19], [1.78, 67, .11], [1.95, 62, .22],
+        [2.39, 66, .11], [2.55, 62, .11], [2.71, 59, .23],
+        [3.23, 69, .12], [3.41, 64, .22], [3.81, 67, .12], [3.99, 62, .20],
+        [4.40, 66, .13], [4.57, 64, .12], [4.75, 61, .13], [4.93, 57, .21],
     ];
-    melody.forEach(([start, note, length]) => {
-        mix.add(start, length, .50, 0, mallet(note, length));
-        mix.add(start + .065, length, .17, 0, pad(note - 12, length));
+    bleeps.forEach(([start, note, duration]) => {
+        mix.add(start, duration, .78, 0, arcadePulse(note, duration));
     });
-    const chords = [[.21, 1.53, [50, 53, 57]], [1.77, 1.26, [46, 53, 62]],
-        [3.04, 1.44, [48, 52, 55]], [4.50, 2.28, [50, 53, 57, 64]]];
-    chords.forEach(([start, length, notes]) => {
-        notes.forEach(note => mix.add(start, length, .16, 0, pad(note, length)));
-        mix.add(start, .90, .28, 0, bass(notes[0] - 12, .90, false));
+    const beats = [[.038, 50], [.61, 57], [1.22, 55], [1.78, 50], [2.39, 54],
+        [3.23, 50], [3.81, 55], [4.40, 57], [4.93, 50]];
+    beats.forEach(([start, note], index) => {
+        mix.add(start, .26, .30, 0, bass(note, .26, true));
+        mix.add(start, .16, index === 0 ? .45 : .29, 0, kick(.16, true));
+        mix.add(start + .019, .12, .21, 0, brush(.12, 462 + index, true));
     });
-    mix.add(.19, .48, .21, 0, chirp(208, 59, 10, .48));
-    mix.add(2.03, .27, .12, 0, brush(.27, 124));
-    mix.add(4.53, .31, .12, 0, brush(.31, 227));
+    mix.add(5.25, .43, .43, 0, chirp(406, 115, 13, .43));
+    mix.add(5.26, .24, .23, 0, kick(.24, false));
 });

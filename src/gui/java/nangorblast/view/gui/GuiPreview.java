@@ -24,7 +24,7 @@ import nangorblast.view.WorldSnapshot;
 /** Owns the graphics and sound resources on libGDX's window thread. */
 public final class GuiPreview extends ApplicationAdapter {
 
-    public static final String TITLE = "Nangor Blast 3D";
+    public static final String TITLE = "Nangor Blast";
     private static final float APPEARANCE_SAVE_DELAY = .35f;
     private final Supplier<WorldSnapshot> snapshots;
     private final GuiInput input;
@@ -139,6 +139,8 @@ public final class GuiPreview extends ApplicationAdapter {
             if (showingLobby != mainMenu) {
                 if (showingLobby) {
                     saveAppearance();
+                } else {
+                    overlay.resetHud();
                 }
                 showingLobby = mainMenu;
                 input.clearKeys();

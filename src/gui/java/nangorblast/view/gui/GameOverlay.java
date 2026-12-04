@@ -63,6 +63,7 @@ final class GameOverlay implements Disposable {
     private final Button audioButton = new Button(theme.buttons);
     private Panel previousPanel;
     private Hud previousHud;
+    private GameState previousState = GameState.MENU;
     private boolean sideMenu;
 
     GameOverlay(KeyBindings bindings, Consumer<Action> choose, Runnable openAudio) {
@@ -141,16 +142,23 @@ final class GameOverlay implements Disposable {
     }
 
     void update(WorldSnapshot snapshot) {
+        GameState state = snapshot.state();
+        boolean playingOrPaused = state == GameState.PLAYING || state == GameState.PAUSED;
         Hud nextHud = snapshot.hud();
         if (!nextHud.equals(previousHud)) {
-            updateHud(nextHud);
+            boolean animateLoss = previousHud != null && previousState == GameState.PLAYING
+                    && (playingOrPaused || state == GameState.LOSE)
+                    && nextHud.secondsLeft() <= previousHud.secondsLeft();
+            updateHud(nextHud, animateLoss);
             previousHud = nextHud;
         }
-        Panel next = snapshot.panel();
-        boolean wideMainMenu = next != null && snapshot.state() == GameState.MENU && next.items().size() == 3
+        boolean finishingLoss = state == GameState.LOSE && (firstLives.isLosing()
+                || (nextHud.secondLives() >= 0 && secondLives.isLosing()));
+        Panel next = finishingLoss ? null : snapshot.panel();
+        boolean wideMainMenu = next != null && state == GameState.MENU && next.items().size() == 3
                 && (float) Gdx.graphics.getWidth() / Math.max(1, Gdx.graphics.getHeight()) >= 1.4f;
-        boolean showHud = snapshot.state() == GameState.PLAYING || snapshot.state() == GameState.PAUSED;
-        hudLayer.setVisible(showHud);
+        hudLayer.setVisible(playingOrPaused || finishingLoss);
+        hudLayer.setTouchable(playingOrPaused ? Touchable.childrenOnly : Touchable.disabled);
         modal.setVisible(next != null);
         veil.setVisible(next != null && !wideMainMenu);
         boolean layoutChanged = wideMainMenu != sideMenu;
@@ -168,6 +176,12 @@ final class GameOverlay implements Disposable {
             message.setText(next.message());
         }
         previousPanel = next;
+        previousState = state;
+    }
+
+    void resetHud() {
+        previousHud = null;
+        previousState = GameState.MENU;
     }
 
     int arenaLeft() {
@@ -185,8 +199,8 @@ final class GameOverlay implements Disposable {
         stage.draw();
     }
 
-    private void updateHud(Hud info) {
-        updateLives(info);
+    private void updateHud(Hud info, boolean animateLoss) {
+        updateLives(info, animateLoss);
         String name = info.selectedBomb().name().toLowerCase(Locale.ROOT);
         bomb.setText(Character.toUpperCase(name.charAt(0)) + name.substring(1));
         score.setText(Integer.toString(info.score()));
@@ -194,9 +208,10 @@ final class GameOverlay implements Disposable {
         clock.setColor(info.secondsLeft() < 30 ? OverlayTheme.DANGER : OverlayTheme.INK);
     }
 
-    private void updateLives(Hud info) {
+    private void updateLives(Hud info, boolean animateLoss) {
         boolean coOp = info.secondLives() >= 0;
-        if (previousHud == null || coOp != (previousHud.secondLives() >= 0)) {
+        boolean layoutChanged = previousHud == null || coOp != (previousHud.secondLives() >= 0);
+        if (layoutChanged) {
             lives.clearChildren();
             firstLives.showLabel(coOp);
             lives.add(firstLives).left();
@@ -205,9 +220,11 @@ final class GameOverlay implements Disposable {
                 lives.add(secondLives).left().padTop(2);
             }
         }
-        firstLives.setLives(info.lives());
-        if (coOp) {
-            secondLives.setLives(info.secondLives());
+        if (layoutChanged || info.lives() != previousHud.lives()) {
+            firstLives.setLives(info.lives(), animateLoss && !layoutChanged);
+        }
+        if (coOp && (layoutChanged || info.secondLives() != previousHud.secondLives())) {
+            secondLives.setLives(info.secondLives(), animateLoss && !layoutChanged);
         }
     }
 
@@ -362,16 +379,14 @@ final class GameOverlay implements Disposable {
 
     private static final class LifeRow extends Table {
         private final Label label;
-        private final Image[] hearts = new Image[Player.MAX_LIVES];
-        private final OverlayTheme theme;
+        private final LifeHeart[] hearts = new LifeHeart[Player.MAX_LIVES];
 
         LifeRow(String player, OverlayTheme theme) {
-            this.theme = theme;
             setName("hud-" + player.toLowerCase(Locale.ROOT) + "-lives");
             label = new Label(player, theme.secondary);
             add(label);
             for (int index = 0; index < hearts.length; index++) {
-                Image heart = new Image(theme.emptyHeart);
+                LifeHeart heart = new LifeHeart(theme);
                 heart.setName(getName() + "-heart-" + (index + 1));
                 hearts[index] = heart;
                 add(heart).size(22).padRight(index + 1 < hearts.length ? 3 : 0);
@@ -385,13 +400,20 @@ final class GameOverlay implements Disposable {
             invalidateHierarchy();
         }
 
-        void setLives(int count) {
+        void setLives(int count, boolean animateLoss) {
             int slots = Math.max(Player.START_LIVES, count);
             for (int index = 0; index < hearts.length; index++) {
-                Image heart = hearts[index];
-                heart.setVisible(index < slots);
-                heart.setDrawable(index < count ? theme.fullHeart : theme.emptyHeart);
+                hearts[index].setLife(index < count, index < slots, animateLoss);
             }
+        }
+
+        boolean isLosing() {
+            for (LifeHeart heart : hearts) {
+                if (heart.isLosing()) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 
