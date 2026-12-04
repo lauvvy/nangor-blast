@@ -10,18 +10,18 @@ The course asks each group to show object-oriented design in a working program: 
 
 ## Key Features
 
-The status column follows [`TODO.md`](docs/TODO.md). GUI bonus status updated on 4 December 2026.
+The status column follows [`TODO.md`](docs/TODO.md). Updated on 4 December 2026.
 
 | Feature | Description | Status |
 | --- | --- | --- |
-| F00 | Game initialization, map validation, restart | In progress |
+| F00 | Game initialization, map validation, restart | Done |
 | F01 | Player movement, lives, respawn | Done |
-| F02 | Normal, Pumped, and Remote Bomb | In progress |
-| F03 | Explosion | In progress |
+| F02 | Normal, Pumped, and Remote Bomb | Done |
+| F03 | Explosion | Done |
 | F04 | Indestructible, Destructible, and Reinforced Block | Done |
-| F05 | Patrol and Chase enemies, boss Hades | Done in code and tests; not yet placed on the real map |
+| F05 | Patrol and Chase enemies, boss Hades | Done |
 | F06 | Five power-ups | Done |
-| F07 | Red Mountain map with Lava Tiles | In progress |
+| F07 | Red Mountain map with Lava Tiles | Done |
 | F08 | Score | Done |
 | F09 | Menu, game states, pause, game over | Done |
 | B01 | GUI (bonus), including Customize Character (`X-06`), Audio (`X-07`), and Animated Background (`X-08`) | In progress. Customize Character and Animated Background are complete on `feat/G-04-gui-animation`. Desktop audio and result screens were checked on Windows. |
@@ -72,7 +72,13 @@ The design is described in [`ARCHITECTURE.md`](docs/ARCHITECTURE.md).
    make run
    ```
 
-Other targets: `make test` runs the unit tests and `make clean` removes build output. `make run-gui` starts the GUI once bonus B01 is built (task `G-01`).
+`make test` runs the unit tests, 
+`make clean` removes build output, 
+`make run-2p` starts two-player local co-op, 
+`make map-maker MAP=config/maps/<name>.txt` opens the CLI Map Maker, 
+`make run-map MAP=config/maps/<name>.txt` plays a saved map, 
+`make spike` runs the JLine terminal spike. 
+`make run-gui` starts the GUI once bonus B01 is merged from `feat/G-04-gui-animation`.
 
 Logs are written to `logs/nangor-blast.log`, never to the screen.
 
@@ -80,10 +86,9 @@ Logs are written to `logs/nangor-blast.log`, never to the screen.
 
 | Member | NIM | Responsibility |
 | --- | --- | --- |
-| Laura Paula Gosal | 18225060 | Core contracts, game loop and concurrency, input, CLI view, game flow, MVP, integration, GUI |
-| Marshall Farrell Attalla K | 18225062 | Bomb, Explosion, Block, Power-Up, Score, Bomb Kick, Local Multiplayer |
-| Muhammad Ilham Malik Amrullah | 18225022 | Normal Enemy, boss framework, Hades, creativity feature |
-| Areli Matthew Widodo | 18225102 | Map loading and validation, Lava Tile, configuration, Map Maker, booklet, activity log |
+| Laura Paula Gosal | 18225060 | Core contracts, game loop and concurrency, input, CLI view, game flow, map loader and validator, MVP, integration, GUI, activity log |
+| Marshall Farrell Attalla K | 18225062 | Bomb, Explosion, Block, Power-Up, Score, Lava Tile, Bomb Kick, Map Maker, Local Multiplayer |
+| Muhammad Ilham Malik Amrullah | 18225022 | Normal Enemy, boss framework, Hades, configuration, How to Play and README, creativity feature, booklet |
 
 Task-level detail is in [`TODO.md`](docs/TODO.md).
 
