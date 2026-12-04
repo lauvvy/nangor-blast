@@ -10,7 +10,7 @@ The course asks each group to show object-oriented design in a working program: 
 
 ## Key Features
 
-The status column follows [`TODO.md`](docs/TODO.md). GUI bonus status updated on 3 December 2026.
+The status column follows [`TODO.md`](docs/TODO.md). GUI bonus status updated on 4 December 2026.
 
 | Feature | Description | Status |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ The status column follows [`TODO.md`](docs/TODO.md). GUI bonus status updated on
 | F07 | Red Mountain map with Lava Tiles | In progress |
 | F08 | Score | Done |
 | F09 | Menu, game states, pause, game over | Done |
-| B01 | GUI (bonus), including Customize Character (`X-06`), Audio (`X-07`), and Animated Background (`X-08`) | In progress. All three additions have been tested in the local desktop build. |
+| B01 | GUI (bonus), including Customize Character (`X-06`), Audio (`X-07`), and Animated Background (`X-08`) | In progress. Customize Character and Animated Background are complete on `feat/G-04-gui-animation`. Desktop audio and result screens were checked on Windows. |
 | B02 | Bomb Kick (bonus) | Done |
 | B03 | Map Maker (bonus) | Done in the CLI (`make map-maker`, `make run-map`) |
 | B04 | Local Multiplayer (bonus) | Done in the CLI (`make run-2p`, tap keys) |
