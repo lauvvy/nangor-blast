@@ -30,53 +30,78 @@ final class RedMountainWorld {
     }
 
     static GameWorld load(Path file, String name, Random random) {
-        GameConfig config = GameConfig.load(ConfigPaths.file("game.properties"));
+        return load(file, name, random, readConfig());
+    }
+
+    static GameWorld load(Path file, String name, Random random, GameConfig config) {
         List<String> rows = new ArrayList<>();
 
         EntityFactory entities;
         if (isRedMountain(file)) {
-            entities = new EntityFactory(config, Hades::new, LavaTile::new);
+            entities = new EntityFactory(config, Hades::new, lavaFactory(config));
         } else {
-            entities = new EntityFactory(config.playerSpeed(),
+            entities = new EntityFactory(config.playerSpeed(), config.startLives(),
                     position -> new NormalEnemy(position,
                             new PatrolBehavior(initialPatrol(rows, position)),
                             config.enemySpeed()),
-                    Hades::new, LavaTile::new);
+                    Hades::new, lavaFactory(config));
         }
 
         MapLoader loader = new MapLoader(entities, config.timeLimit());
         rows.addAll(loader.readRows(file));
         try {
-            GameWorld world = loader.parse(name, rows, random);
-            world.setPowerUpDropChance(config.dropChance());
-            world.setState(GameState.MENU);
-            return world;
+            return menu(loader.parse(name, rows, random), config);
         } catch (InvalidMapException ex) {
             throw new InvalidMapException("Invalid map file '" + file + "': " + ex.getMessage(), ex);
         }
     }
 
     static GameWorld loadCustom(Path file) {
+        return loadCustom(file, readConfig());
+    }
+
+    static GameWorld loadCustom(Path file, GameConfig config) {
         if (isRedMountain(file)) {
-            return load(file, "Red Mountain", new Random());
+            return load(file, "Red Mountain", new Random(), config);
         }
 
-        GameConfig config = GameConfig.load(ConfigPaths.file("game.properties"));
-        EntityFactory entities = new EntityFactory(config.playerSpeed(),
+        return menu(customLoader(config).load(file, new Random()), config);
+    }
+
+    static GameWorld preview(String name, List<String> rows) {
+        GameConfig config = readConfig();
+        return menu(customLoader(config).parse(name, rows, new Random()), config);
+    }
+
+    static GameConfig readConfig() {
+        return GameConfig.load(ConfigPaths.file("game.properties"));
+    }
+
+    private static java.util.function.Function<Position, LavaTile> lavaFactory(GameConfig config) {
+        return position -> new LavaTile(position,
+                config.lavaDormantSeconds(),
+                config.lavaWarningSeconds(),
+                config.lavaEruptingSeconds());
+    }
+
+    private static MapLoader customLoader(GameConfig config) {
+        EntityFactory entities = new EntityFactory(config.playerSpeed(), config.startLives(),
                 position -> new NormalEnemy(position,
                         new ChaseBehavior(new PatrolBehavior(List.of(position))),
                         config.enemySpeed()),
-                Hades::new, LavaTile::new);
-        GameWorld world = new MapLoader(entities, config.timeLimit()).load(file);
+                Hades::new, lavaFactory(config));
+        return new MapLoader(entities, config.timeLimit());
+    }
+
+    private static GameWorld menu(GameWorld world, GameConfig config) {
         world.setPowerUpDropChance(config.dropChance());
         world.setState(GameState.MENU);
         return world;
     }
 
     /**
-     * Bootstrap route data until M-05 supplies explicit patrol paths and the Chase split.
-     * Pick a free adjacent terrain cell; the real PatrolBehavior handles movement and turns.
-     * A boxed-in enemy keeps a one-cell path until its surroundings become configurable.
+     * Picks a neighboring patrol tile for layouts without configured Red Mountain routes.
+     * An enemy with no available neighboring tile stays at its spawn.
      */
     private static List<Position> initialPatrol(List<String> rows, Position spawn) {
         for (Direction direction : Direction.values()) {
