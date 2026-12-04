@@ -25,8 +25,9 @@ public final class Player extends Entity implements Damageable {
     private final int playerIndex;
     private final Position spawn;
     private final double baseSpeed;
+    private final int startLives;
     private Direction direction = Direction.DOWN;
-    private int lives = START_LIVES;
+    private int lives;
     private int bombCapacity = START_BOMB_CAPACITY;
     private int activeBombs;
     private int blastRange = START_BLAST_RANGE;
@@ -42,13 +43,28 @@ public final class Player extends Entity implements Damageable {
      * @param baseSpeed tiles per second before any Speed Up
      */
     public Player(Position spawn, int playerIndex, double baseSpeed) {
+        this(spawn, playerIndex, baseSpeed, START_LIVES);
+    }
+
+    /**
+     * @param playerIndex 0 for the first player, 1 for the second (bonus B04)
+     * @param baseSpeed tiles per second before any Speed Up
+     * @param startLives initial lives (between 1 and {@link #MAX_LIVES})
+     */
+    public Player(Position spawn, int playerIndex, double baseSpeed, int startLives) {
         super(spawn);
-        if (baseSpeed <= 0) {
+        if (!Double.isFinite(baseSpeed) || baseSpeed <= 0) {
             throw new IllegalArgumentException("Base speed must be positive, got " + baseSpeed);
+        }
+        if (startLives < 1 || startLives > MAX_LIVES) {
+            throw new IllegalArgumentException(
+                    "Start lives must be between 1 and " + MAX_LIVES + ", got " + startLives);
         }
         this.playerIndex = playerIndex;
         this.spawn = spawn;
         this.baseSpeed = baseSpeed;
+        this.startLives = startLives;
+        this.lives = startLives;
         this.speed = baseSpeed;
     }
 
@@ -106,6 +122,10 @@ public final class Player extends Entity implements Damageable {
 
     public void face(Direction newDirection) {
         this.direction = newDirection;
+    }
+
+    public int startLives() {
+        return startLives;
     }
 
     public int lives() {
