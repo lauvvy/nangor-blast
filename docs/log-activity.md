@@ -48,6 +48,7 @@ Aturan pengisian:
 | 4 Desember 2026 | `G-01`–`G-04` penyempurnaan GUI dan uji Red Mountain | Merapikan panel 3D dan How to Play dengan keycap P1 dan P2 serta pintasan Esc. Menambahkan loading 3,5 detik, animasi serangan Hades, cahaya respawn, dan panel hasil dengan animasi skor. Uji satu ronde di Windows mengalahkan kelima Normal Enemy dan Hades hingga pintu keluar terbuka. Build JDK 21 dan 422 tes lulus. |
 | 4 Desember 2026 | `X-06` Customize Character dan `X-08` Animated Background | Menyelesaikan transisi ke Customize dan memeriksa penampilan kedua pemain, pratinjau 360°, dan opsi penampilan. Memeriksa aliran lava serta bara bergerak di lobi dan arena Red Mountain. Kedua tugas dicatat selesai di `feat/G-04-gui-animation`. |
 | 4 Desember 2026 | `X-07` audio loading, respawn, dan hasil ronde | Menambahkan audio saat loading dan respawn, fanfare kemenangan 7,4 detik, dan melodi Game Over 6,8 detik. Uji OpenAL memeriksa pemutaran sekali, SFX senyap pada level 0, dan penghentian audio saat keluar dari panel hasil. |
+| 4 Desember 2026 | `X-01` dokumentasi lima design pattern | Mencocokkan Strategy, Simple Factory, Observer, Command, dan Adapter dengan implementasi Java. Menambahkan tautan ke kelas yang menerapkan setiap pola dan menjelaskan alasannya di `ARCHITECTURE.md`. Build JDK 21 berhasil dan 362 tes lulus. |
 
 ## Marshall Farrell Attalla K / 18225062
 

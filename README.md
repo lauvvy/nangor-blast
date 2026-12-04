@@ -28,7 +28,7 @@ The status column follows [`TODO.md`](docs/TODO.md). GUI bonus status updated on
 | B02 | Bomb Kick (bonus) | Done |
 | B03 | Map Maker (bonus) | Done in the CLI (`make map-maker`, `make run-map`) |
 | B04 | Local Multiplayer (bonus) | Done in the CLI (`make run-2p`, tap keys) |
-| B05 | Five design patterns (bonus) | Not started |
+| B05 | Five design patterns (bonus) | In progress. [Five patterns documented with Java references](docs/ARCHITECTURE.md#five-design-patterns). Awaiting review. |
 | BXX | Creativity feature (bonus), Run summary on the Game Over screen | Done |
 
 ## Screenshot or Demo
