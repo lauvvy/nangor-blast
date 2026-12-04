@@ -95,6 +95,24 @@ class LifeSystemTest {
     }
 
     @Test
+    void longerArenaProtectionExpiresAfterFiftyTicks() {
+        var desktopLives = new LifeSystem(2.5);
+        GameWorld world = world("P..");
+        Player player = world.player();
+        assertTrue(player.takeDamage(explosion()));
+        desktopLives.update(world, DT);
+        assertEquals(2.5, player.invulnerableTime());
+
+        for (int tick = 0; tick < 49; tick++) {
+            desktopLives.update(world, DT);
+        }
+        assertFalse(player.takeDamage(explosion()));
+        desktopLives.update(world, DT);
+        assertEquals(0, player.invulnerableTime());
+        assertTrue(player.takeDamage(explosion()));
+    }
+
+    @Test
     void anOccupiedSpawnPointSendsThePlayerToTheNearestFreeTile() {
         GameWorld world = world(
                 "#####",

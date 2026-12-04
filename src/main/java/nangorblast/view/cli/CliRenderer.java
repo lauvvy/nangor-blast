@@ -26,6 +26,7 @@ public final class CliRenderer implements Renderer {
     // Render thread only.
     private CliFrame shown;
     private Size shownSize;
+    private Size requiredSize;
 
     public CliRenderer(Terminal terminal) {
         this.terminal = terminal;
@@ -73,8 +74,9 @@ public final class CliRenderer implements Renderer {
     }
 
     private void showTooSmall(Size size, CliFrame frame) {
-        if (shown == null && size.equals(shownSize)) {
-            return; // the message for this size is already on screen
+        Size required = new Size(frame.cols(), frame.rows());
+        if (shown == null && size.equals(shownSize) && required.equals(requiredSize)) {
+            return; // the size requirement already on screen still applies
         }
         terminal.puts(Capability.clear_screen);
         String message = "Enlarge the terminal to at least " + frame.cols() + " x " + frame.rows()
@@ -84,6 +86,7 @@ public final class CliRenderer implements Renderer {
         terminal.writer().flush();
         shown = null;
         shownSize = size;
+        requiredSize = required;
     }
 
     private static AttributedStyle style(Cell cell) {

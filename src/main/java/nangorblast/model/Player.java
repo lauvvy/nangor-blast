@@ -21,6 +21,7 @@ public final class Player extends Entity implements Damageable {
     public static final double SPEED_UP_STEP = 0.5; // of base speed, per Speed Up
     public static final double MAX_SPEED_BONUS = 1.0; // of base speed, in total
     public static final double INVULNERABLE_SECONDS = 1.5; // after losing a life (F01.2.4)
+    private static final double TIMER_EPSILON = 1.0e-9;
 
     private final int playerIndex;
     private final Position spawn;
@@ -105,11 +106,18 @@ public final class Player extends Entity implements Damageable {
         return respawnPending;
     }
 
-    /** Places the player back on the map with a fresh 1.5 seconds of invulnerability. */
+    /** Places the player back on the map with the standard protection duration. */
     public void respawnAt(Position tile) {
+        respawnAt(tile, INVULNERABLE_SECONDS);
+    }
+
+    public void respawnAt(Position tile, double protectionSeconds) {
+        if (!Double.isFinite(protectionSeconds) || protectionSeconds <= 0) {
+            throw new IllegalArgumentException("Respawn protection must be a positive duration");
+        }
         moveTo(tile);
         respawnPending = false;
-        invulnerableTime = INVULNERABLE_SECONDS;
+        invulnerableTime = protectionSeconds;
     }
 
     public int playerIndex() {
@@ -207,7 +215,8 @@ public final class Player extends Entity implements Damageable {
 
     /** Counts invulnerability down. Called once per tick. */
     public void tickInvulnerability(double dt) {
-        invulnerableTime = Math.max(0, invulnerableTime - dt);
+        double remaining = invulnerableTime - dt;
+        invulnerableTime = remaining > TIMER_EPSILON ? remaining : 0;
     }
 
     public boolean isRemoteUnlocked() {

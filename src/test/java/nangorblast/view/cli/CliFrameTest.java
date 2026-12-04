@@ -132,6 +132,21 @@ class CliFrameTest {
     }
 
     @Test
+    void twoPlayerHelpExpandsToFitTheControlsAndBackButton() {
+        String menuControls = "Menu       W S Enter Backspace  Move Choose Back";
+        Panel help = new Panel("How to Play", List.of("Goal", "Move", "Bomb", "Bomb type",
+                "Detonate", menuControls, "Choose", "Dangers", "P2 move", "P2 bomb", "P2 type",
+                "Tap keys when playing co-op in the terminal."), List.of("Back"), 0, "Message");
+        CliFrame frame = compose(snapshot(List.of(), Set.of(), 300, GameState.MENU).withPanel(help));
+
+        assertEquals(18, frame.rows());
+        assertTrue(frame.rowText(8).contains(menuControls), "the longest control line fits");
+        assertTrue(frame.rowText(15).contains("> 1. Back"));
+        assertTrue(frame.rowText(16).contains("+---"));
+        assertEquals("Message", frame.rowText(17).strip());
+    }
+
+    @Test
     void invulnerablePlayerIsDimmed() {
         WorldSnapshot snapshot = new WorldSnapshot(14, 10, List.of(new Sprite(1, EntityKind.PLAYER, new Position(1, 1))),
                 Set.of(), new Hud(2, 0, 300, BombType.NORMAL, true), GameState.PLAYING);

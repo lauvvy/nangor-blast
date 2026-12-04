@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.BlockingQueue;
+import nangorblast.core.GameState;
 import nangorblast.core.InvalidMapException;
 import nangorblast.core.Position;
 import nangorblast.engine.CommandHandler;
@@ -33,10 +34,6 @@ public final class GameFactory {
 
     public static final Path KEY_BINDINGS = ConfigPaths.file("keybindings.properties");
     public static final Path MAP_FILE = ConfigPaths.file("maps", "red-mountain.txt");
-
-    // Specification defaults until M-05 supplies game.properties.
-    static final double PLAYER_SPEED = 4.0;
-    static final double TIME_LIMIT = 300.0;
 
     private GameFactory() {
     }
@@ -103,18 +100,24 @@ public final class GameFactory {
      * calls this again with a new world, so no system keeps state from the last game.
      */
     public static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow) {
-        return newLoop(world, commands, flow, RedMountainWorld.readConfig());
+        return newLoop(world, commands, flow, new LifeSystem());
     }
 
-    static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow, GameConfig config) {
+    static GameLoop newLoop(GameWorld world, BlockingQueue<Command> commands, GameFlow flow, LifeSystem lives) {
         RunStats stats = RunStats.listenTo(world);
         flow.setSummary(stats::lines);
         PlayerSystem players = new PlayerSystem();
         BombSystem bombs = new BombSystem(config.normalFuseSeconds(), config.pumpedFuseSeconds());
         ScoreSystem.attachTo(world);
-        return new GameLoop(world, commands, handlers(players, flow, bombs), systems(players, bombs),
-                config.ticksPerSecond(), GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
-                w -> SnapshotBuilder.build(w).withPanel(flow.panel()));
+        return new GameLoop(world, commands, handlers(players, flow), systems(players, lives),
+                GameLoop.DEFAULT_TICKS_PER_SECOND, GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
+                w -> {
+                    var panel = flow.panel();
+                    if (panel != null && (w.state() == GameState.WIN || w.state() == GameState.LOSE)) {
+                        panel = panel.withRoundStats(stats.snapshot());
+                    }
+                    return SnapshotBuilder.build(w).withPanel(panel);
+                });
     }
 
     /** Every command handler. {@code players} is the same instance passed to {@link #systems}. */
@@ -128,10 +131,10 @@ public final class GameFactory {
 
     /** Every system, in tick order (ARCHITECTURE.md, "Order of work inside one tick"). */
     public static List<GameSystem> systems(PlayerSystem players) {
-        return systems(players, new BombSystem());
+        return systems(players, new LifeSystem());
     }
 
-    public static List<GameSystem> systems(PlayerSystem players, BombSystem bombs) {
+    private static List<GameSystem> systems(PlayerSystem players, LifeSystem lives) {
         return List.of(
                 players, // 1
                 new EnemySystem(),
@@ -140,7 +143,7 @@ public final class GameFactory {
                 new ExplosionSystem(),
                 new HazardSystem(), // 4
                 new PowerUpSystem(), // 5
-                new LifeSystem(), // 5b, after every damage source
+                lives, // 5b, after every damage source
                 new TimerSystem(), // 6
                 new WinLoseSystem() // 7
         );

@@ -27,6 +27,7 @@ public abstract class Boss extends Entity implements Hostile, Damageable {
     private int health = MAX_HEALTH;
     private BossAttackState state = BossAttackState.COOLDOWN;
     private double timer = COOLDOWN_SECONDS;
+    private double stateDuration = COOLDOWN_SECONDS;
     private double vulnerableLeft;
     private AttackPattern current;
     private AttackPattern last;
@@ -99,6 +100,14 @@ public abstract class Boss extends Entity implements Hostile, Damageable {
         return state;
     }
 
+    public double stateDuration() {
+        return stateDuration;
+    }
+
+    public double stateTimeLeft() {
+        return timer;
+    }
+
     public List<AttackPattern> patterns() {
         return patterns;
     }
@@ -131,23 +140,26 @@ public abstract class Boss extends Entity implements Hostile, Damageable {
     public void startWarning(AttackPattern pattern, Set<Position> affected) {
         current = pattern;
         tiles = Set.copyOf(affected);
-        state = BossAttackState.WARNING;
-        timer = WARNING_SECONDS;
+        enterState(BossAttackState.WARNING, WARNING_SECONDS);
         vulnerableLeft = 0;
     }
 
     public void startActive(double seconds) {
-        state = BossAttackState.ACTIVE;
-        timer = seconds;
+        enterState(BossAttackState.ACTIVE, seconds);
         activationId = Damage.newActivationId();
     }
 
     public void startCooldown() {
-        state = BossAttackState.COOLDOWN;
-        timer = COOLDOWN_SECONDS;
+        enterState(BossAttackState.COOLDOWN, COOLDOWN_SECONDS);
         vulnerableLeft = (current != null && current.grantsVulnerability()) ? VULNERABLE_SECONDS : 0;
         last = current;
         current = null;
         tiles = Set.of();
+    }
+
+    private void enterState(BossAttackState next, double seconds) {
+        state = next;
+        timer = seconds;
+        stateDuration = seconds;
     }
 }

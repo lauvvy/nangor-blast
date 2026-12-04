@@ -20,9 +20,13 @@ and comments are not part of the format; `#` always means a wall.
 | `B` | Boss from the configured boss constructor |
 | `H` | Lava Tile from the configured lava constructor, initially dormant |
 | `X` | Closed `Exit` |
+| `+` | Bomb Up |
+| `f` | Fire Up |
+| `s` | Speed Up |
+| `r` | Remote Detonator |
+| `h` | Heart |
 
-Other map types, bombs, explosions, and power-ups cannot be placed in this
-initial map format. Reinforced Blocks are supported by the legend, although
+Bombs and explosions are created during play. Reinforced Blocks are supported by the legend, although
 the supplied Red Mountain layout contains none.
 
 The top-left tile is `Position(0, 0)`. Columns increase to the right and rows
@@ -61,8 +65,7 @@ Floor terrain does not appear in `world.entitiesAt`, so a floor tile does
 not prevent respawn. Lava is the same object in both the terrain grid and
 the gameplay entity list, making it available to hazard systems.
 `GameMap.lavaTiles()` returns an immutable snapshot in row order; its
-temporary return type is `List<Tile>` until M-03 supplies the concrete
-`LavaTile` used by the diagram's `List<LavaTile>` signature.
+return type is `List<Tile>` and file-backed arenas fill it with `LavaTile` instances.
 
 The composition root supplies player speed, time limit, and three entity
 creation functions to keep configuration and game rules out of the parser:
@@ -109,14 +112,38 @@ The loader returns a playable world only after validation and entity
 placement succeed.
 
 `MapLoader` validates the layout before `EntityFactory` places its entities.
-For the shipped Red Mountain map, the factory also checks that each configured patrol route starts at the corresponding `E` spawn and follows adjacent, walkable tiles.
+For the shipped Red Mountain map, the factory also checks that each
+configured route starts at the corresponding `E` spawn and follows
+adjacent, walkable tiles.
 
-## CLI integration
+## CLI and desktop integration
 
-`GameFactory` loads the file through `MapLoader` at startup, Restart, and Main Menu. The application distribution includes editable maps and key bindings under `config/`. Files in the working directory's `config/` take priority over packaged defaults. An invalid file reports its path and validation rule and exits with status 1.
+`GameFactory` loads this map through `MapLoader` on CLI startup, Restart,
+and Main Menu. The CLI reports a failed rule and the file path and exits
+with status 1. The distribution includes editable map, key binding, and
+game configuration files under `config/`. A file under the working directory's
+`config/` takes priority over the corresponding packaged file.
 
-Red Mountain reads player speed, the time limit, and enemy settings from `config/game.properties`. Enemy IDs 1–5 follow the `E` spawns from left to right, then top to bottom. Each `enemy.<id>.path` lists zero-based `col,row` coordinates and starts at that enemy's spawn. `enemy.chaseIds=4,5` gives the fourth and fifth enemies Chase behavior. The other three follow their patrol routes. Both `make run` and `make run-map MAP=config/maps/red-mountain.txt` use these settings for the shipped map. `enemy.speed` sets the movement speed of Normal Enemies on both the default map and custom maps, in tiles per second. The default is `2.0`.
+Desktop **Start Game** loads [Red Mountain](red-mountain.txt). **Map Maker**
+validates and previews custom layouts using the same map rules.
 
-`powerUp.dropChance` sets the probability that a destroyed Destructible Block drops a power-up on the default map and custom maps. It accepts values from `0` to `1` and defaults to `0.30` (30%). At `0`, ordinary drops are disabled. The last Destructible Block still drops a Remote Detonator if one is needed.
+The map defines player one's spawn. Co-op places player two on a free tile
+near that spawn after loading. Restart reuses the current map and player
+count. A map validation or configuration error on Start Game appears in
+the lobby.
 
-The remaining gameplay settings in `config/game.properties` are also applied at startup and restart: `game.ticksPerSecond` configures the simulation loop rate (`20`), `player.startLives` configures initial lives for players (`3`, between `1` and `5`), `bomb.normalFuseSeconds` (`3.0`) and `bomb.pumpedFuseSeconds` (`4.5`) configure bomb fuses in `BombSystem`, and `lava.dormantSeconds` (`3.0`), `lava.warningSeconds` (`1.0`), and `lava.eruptingSeconds` (`1.0`) configure each `LavaTile` cycle. Invalid or missing keys throw `ConfigLoadException` naming the key.
+[Game configuration](../game.properties) supplies player speed, the time
+limit, and enemy speed for Red Mountain and custom layouts, including
+desktop **Play Test**. Enemy IDs 1–5 follow the `E` spawns from left to
+right, then top to bottom. Each `enemy.<id>.path` lists zero-based
+`col,row` coordinates for a Red Mountain enemy and begins at its spawn.
+The shipped `enemy.chaseIds=4,5` gives the fourth and fifth enemies Chase
+behavior. The other three follow their patrol routes. Desktop **Start Game**,
+`make run`, and `make run-map MAP=config/maps/red-mountain.txt` all use
+those routes for the shipped map.
+
+`enemy.speed` is measured in tiles per second and defaults to `2.0`.
+`powerUp.dropChance` controls the probability of an ordinary drop when
+a Destructible Block is destroyed. The range is `0` to `1` and the
+default is `0.30`. The last Destructible Block still drops a Remote
+Detonator if one is needed.

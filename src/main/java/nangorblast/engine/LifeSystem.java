@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
  * <ul>
  *   <li>a lost life publishes {@link PlayerDamaged} once;
  *   <li>with lives left, the player goes back to the spawn point, or the nearest free tile
- *       when something stands there, with 1.5 seconds of invulnerability;
+ *       when something stands there, with fresh invulnerability;
  *   <li>otherwise invulnerability counts down by {@code dt}.
  * </ul>
  *
@@ -33,7 +33,19 @@ public final class LifeSystem implements GameSystem {
 
     private static final Logger LOG = LoggerFactory.getLogger(LifeSystem.class);
 
+    private final double respawnProtectionSeconds;
     private final Map<Integer, Integer> lastLives = new HashMap<>();
+
+    public LifeSystem() {
+        this(Player.INVULNERABLE_SECONDS);
+    }
+
+    public LifeSystem(double respawnProtectionSeconds) {
+        if (!Double.isFinite(respawnProtectionSeconds) || respawnProtectionSeconds <= 0) {
+            throw new IllegalArgumentException("Respawn protection must be a positive duration");
+        }
+        this.respawnProtectionSeconds = respawnProtectionSeconds;
+    }
 
     @Override
     public void update(GameWorld world, double dt) {
@@ -55,7 +67,7 @@ public final class LifeSystem implements GameSystem {
             LOG.info("Player {} is out of lives and leaves the map", player.playerIndex());
         } else if (player.isRespawnPending()) {
             Position tile = respawnTile(world, player).orElse(player.position());
-            player.respawnAt(tile);
+            player.respawnAt(tile, respawnProtectionSeconds);
             LOG.info("Player {} respawned at {} with {} lives", player.playerIndex(), tile, player.lives());
         } else {
             player.tickInvulnerability(dt);

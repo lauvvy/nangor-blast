@@ -13,7 +13,7 @@ The choices in this document were made by the team lead with Claude Code and hav
 | Build | Gradle 8.14.3 with the wrapper (`gradlew`), Kotlin DSL | Members do not install Gradle. The wrapper checks the distribution's SHA-256. Compiles with `--release 21 -Xlint:all -Werror`. |
 | Task runner | `Makefile` calling `gradlew` | Required by the specification. Each member installs `make` (`mingw32-make` on Windows works). Targets: `build`, `run`, `test`, `clean`. `run` starts the installed distribution with `java` so the game gets a real terminal. Confirmation pending, PRD open question 6. |
 | Terminal I/O | JLine 3.30.17 (the `org.jline:jline` bundle) | Raw key input and full-screen redraw. Stays on 3.x: it supports Java 21 through its JNI provider. **Unverified on the team's terminals** until the `S-02` results table below is filled. Lanterna is the fallback. |
-| GUI | libGDX with the LWJGL3 desktop backend | Chosen by the team lead on 10 November 2026 for sprites, animation, and window scaling. It replaces Swing. It adds dependencies from Maven Central: `gdx`, `gdx-backend-lwjgl3`, the desktop natives, and `gdx-freetype` for fonts. The version is pinned in `G-01`. On macOS the JVM needs `-XstartOnFirstThread`. |
+| GUI | libGDX 1.14.2 with LWJGL3 3.3.3 | The GUI source set uses `gdx`, `gdx-backend-lwjgl3`, FreeType, and their desktop natives. `runGui` adds `-XstartOnFirstThread` on macOS. |
 | Logging | SLF4J 2.0.16 with Logback 1.5.12, to `logs/nangor-blast.log` | Never to standard output, which would corrupt the terminal screen. Configured in `src/main/resources/logback.xml`. |
 | Tests | JUnit 5.11.3 | Run with `make test`. |
 | Hosting | GitHub, `https://github.com/lauvvy/nangor-blast` | Private until the Milestone 2 release. |
@@ -90,7 +90,9 @@ src/main/java/nangorblast/
   input/               Action, Command, InputSource, KeyBindings         Laura
   view/                Renderer, WorldSnapshot                           Laura
   view/cli/            CliRenderer, CliFrame, CliInput, menu screens     Laura
-  view/gui/            GuiRenderer, GuiInput, libGDX launcher (bonus B01) Laura
+src/gui/java/nangorblast/
+  app/                 DesktopMain and DesktopSession                   Laura
+  view/gui/            GuiRenderer, GuiInput, Scene2D overlay, models, SceneAnimation Laura
 src/test/java/nangorblast/   Mirrors the packages above. Each owner tests their own.
 config/
   maps/red-mountain.txt      The map, in the F07.2 legend                Areli
@@ -187,9 +189,11 @@ record Command(int playerIndex, Action action) {}
 interface InputSource extends AutoCloseable { void start(Consumer<Command> sink); void close(); }
 
 // view
-record WorldSnapshot(int width, int height, List<Sprite> sprites, Set<Position> warnings, Hud hud, GameState state) {
-  record Sprite(long id, EntityKind kind, Position position) {}
-  record Hud(int lives, int score, int secondsLeft, BombType selectedBomb) {}
+record WorldSnapshot(int width, int height, List<Sprite> sprites, Set<Position> warnings,
+                     Hud hud, GameState state, Panel panel, Set<Position> bossWarnings) {
+  record Sprite(long id, EntityKind kind, Position position, float stepSeconds) {}
+  record Hud(int lives, int score, int secondsLeft, BombType selectedBomb,
+             boolean invulnerable, int secondLives, boolean secondInvulnerable) {}
 }
 interface Renderer { void render(WorldSnapshot snapshot); }
 ```
@@ -198,7 +202,7 @@ Rules that come with them:
 
 - **One gameplay entity list.** `GameWorld` keeps gameplay occupants in one list, and the F00.1 collections are typed queries: `world.entities(Bomb.class)`, `world.entities(Enemy.class)`, and so on. Queries return copies of the active entities, so a system may add entities while iterating. `GameMap` owns floor terrain separately; floor does not count as an occupant during respawn. Lava is shared by the grid and the entity list, so hazard systems can query it. `GameWorld` has no dependency on another member's concrete terrain classes.
 - **Blocks, lava, and the exit are entities too.** Each subclass answers `blocksMovementOf(mover)` according to the "Who blocks whom" table, and `GameWorld.isBlockedFor` asks every entity on the target tile. A new obstacle needs no change in `PlayerSystem` or `EnemySystem`.
-- **Warnings are owned by a source.** A boss attack or a Lava Tile calls `setWarnings(this, tiles)` and `clearWarnings(this)`. Renderers draw the union.
+- **Warnings are owned by a source.** A boss attack or a Lava Tile calls `setWarnings(this, tiles)` and `clearWarnings(this)`. The CLI draws the union. The 3D view uses the published boss tiles for Hades markers and each tile’s lava state for the lava effects.
 - **Randomness** comes only from `world.random()`, which tests seed.
 - **Spec values** such as `Player.START_LIVES` are constants for now. `M-05` moves them into `config/game.properties`.
 - **`TestWorlds`** knows `.`, `P`, `X`, and `#` (an Indestructible Block). Pass a legend for your own characters, for example `TestWorlds.fromAscii(Map.of('D', DestructibleBlock::new), rows)`.
@@ -214,7 +218,7 @@ How the contracts remove cross-member dependencies:
 
 - **Three named threads.** `input` blocks on key reads and puts `Command` objects on a `BlockingQueue<Command>`. `game-loop` is the only thread that changes the model. `render` draws the latest `WorldSnapshot`, which the loop publishes through a `volatile` reference. The threads are started through an `ExecutorService` and shut down together.
 - **No shared mutable state between threads** other than the queue and the snapshot reference. There are no nested locks, so there is no deadlock risk. PRD open question 1 asks whether this satisfies the Concurrency requirement.
-- **In the GUI, libGDX owns the window loop.** `Main` starts the `game-loop` thread and then the libGDX application. libGDX calls its `render()` method on its own thread every frame. That method draws the latest snapshot and takes the place of the `render` thread. No game rule runs inside it, and libGDX's frame time is never used as `dt`. Closing the window stops the `game-loop` thread. libGDX is imported only in `view/gui` and `app`.
+- **In the GUI, libGDX owns the window loop.** `DesktopMain` starts the fixed-tick engine through `DesktopSession`. Each window frame reads a snapshot, repeats held inputs when playing, renders the arena, and draws the overlay. Restart and Main Menu stop the worker and discard the old queue before loading the next world. Closing the window stops the worker and disposes OpenGL resources.
 - **Tick rate** — 20 ticks per second (`dt` = 0.05 s). Value in `config/game.properties`.
 - **Fixed timestep with an accumulator.** The loop measures real elapsed time and runs one tick of `dt` for every `dt` that has passed, so 300 game seconds take 300 real seconds. After a stall it runs at most 5 catch-up ticks and drops the rest, so the game never fast-forwards past the player. `engine/GameLoop` is the only class allowed to read the clock.
 - **All timing counts down by `dt`.** Bomb fuses, explosion duration, invulnerability, boss warning and cooldown, the lava cycle, and the game timer are plain numbers reduced each tick. No model or system class sleeps or reads the wall clock.
@@ -328,6 +332,7 @@ As built in `X-04`:
 - `ChaseBehavior`, `BossSystem` (facing), and `BeamAttack` aim at `closestLivingPlayer`; with one player this is the same player as before.
 - `EntityKind.PLAYER_TWO` is drawn as an amber `P`. `WorldSnapshot.Hud.secondLives` is -1 in a one-player game; the CLI HUD shows `Lives 3/2` in a two-player game.
 - A terminal reports key presses only (S-02), so in the CLI both players tap keys. How to Play says so.
+- The desktop lobby allows Solo and Co-op. Both players can hold movement keys, equip separate appearances, and see their remaining lives in separate heart rows.
 
 As built in `M-03`:
 
@@ -345,6 +350,7 @@ As built in `X-03`:
 - `editor/MapEditor` holds a 14 × 10 layout and a cursor. `place(char)` takes any legend symbol (`. # D R P E B X H + f s r h`); placing `P` moves the one player spawn, and overwriting it is refused. `problem()` runs `MapValidator.validate`; `save(Path)` writes UTF-8 rows only when it is valid and otherwise throws `InvalidMapException` with the rule. `open(Path)` loads an existing 14 × 10 file, valid or not, or starts from walls around a floor with `P` at (1, 1).
 - `editor/MapMakerSession` maps key names to editor actions and builds the screen as text. `editor/MapMaker` runs it in the terminal with a case-sensitive key map, because `D` and `d` differ. It redraws the whole screen after each key.
 - `Main --map-maker FILE` (`make map-maker MAP=...`) opens the editor. `Main --map FILE` (`make run-map MAP=...`) plays a file: `GameFactory.loadMap` uses `MapLoader` with chasing `NormalEnemy`, `Hades`, and `LavaTile`, then sets MENU. An invalid file is reported before the terminal is taken over. The default launch loads Red Mountain with Patrol Enemies. Restart reloads the selected map.
+- The desktop Map Maker uses the same `MapEditor` model. It saves and loads named text maps under `config/maps/` and starts a preview with the current layout. Restart reuses that layout and Start Game loads Red Mountain.
 - `EntityFactory` and `MapValidator` accept the power-up symbols of F07.2 on walkable floor.
 
 Order of work inside one tick:
@@ -368,10 +374,12 @@ Order of work inside one tick:
 
 ### Movement and input model
 
-- **Tile steps.** Every entity occupies exactly one tile. A move is one step to an adjacent tile, followed by a cooldown of `1 / speed` seconds. Nothing moves more than one tile per tick, so nothing can skip over a tile. The snapshot carries each mover's previous tile and step progress, so the GUI can draw the step smoothly (`G-04`).
+- **Tile steps.** Collision uses one tile at a time. `SnapshotBuilder` supplies the current tile, the entity ID, and its step interval. `SceneAnimation` uses successive snapshots to ease the rendered model between adjacent tiles. It snaps respawns and longer jumps directly to the destination.
+- **Animation clock.** The frame clock in `SceneAnimation` advances only while playing. Pause freezes movement and effects in place. Warning markers follow published warning tiles, and blast and lava visuals follow their sprite states. Models and effect meshes are reused by the renderer. Game rules keep the fixed 20 ticks per second.
 - **Actions, not keys.** `input/Action` names every action: the four moves, place bomb, select Normal, select Pumped, select Remote, detonate, pause, and the menu actions. `KeyBindings` maps keys to actions for each player from `config/keybindings.properties`. A key bound twice is a `ConfigLoadException`. Gameplay code and the How to Play screen read actions and bindings, never a key literal.
 - **The terminal reports key presses only.** There is no key-release event, and when two keys are held only the last one repeats. The CLI input source therefore sends one `Command` per key event, and a held key moves through the operating system's key repeat. `S-02` confirms this on the team's terminals.
-- **The GUI knows which keys are held**, because libGDX reports both key down and key up. Its input source sends a move `Command` every frame while a move key is down, and `PlayerSystem` keeps only the latest one. The engine treats both sources the same way.
+- **GUI key presses and releases.** `GuiInput` resolves desktop key and character events through the shared bindings. The most recently pressed held direction per player repeats while playing. Discrete actions fire once per press. The GUI uses real release events while the CLI keeps the terminal repeat guard.
+- **GUI screens.** `GameOverlay` reads the `Panel` and `Hud` from the published snapshot and updates widgets when these values change. The selected button follows `Panel.selected`. Mouse clicks submit the same `CHOICE_n` commands as the keyboard. `LobbyMenu` handles the wardrobe and mode selection before gameplay. `DesktopSession` builds the drawn arena through the C-09 validation path and uses the same arena and player count on restart.
 - **One buffered move.** If a move arrives while the cooldown is running, `PlayerSystem` keeps the latest one for up to 0.15 seconds and applies it when the cooldown ends, so a slightly early key press is not lost.
 - **Discrete actions fire once per press.** A repeat of the same discrete action within 0.6 seconds of its last press is ignored, so holding the pause key does not toggle pause repeatedly. The window is longer than the usual 0.5-second key-repeat delay of the operating system, because the terminal cannot tell a held key from a new press.
 
@@ -557,10 +565,10 @@ Task dependencies remain unchanged. Areli owns the map, environment, configurati
 
 | ID | Step | Spec | Depends on | Due | Completion criteria |
 | --- | --- | --- | --- | --- | --- |
-| G-01 | libGDX window and `GuiRenderer` | B01 | C-05 | 22 Nov | `make run-gui` opens a window on all four members' machines and draws the same `WorldSnapshot` as the CLI with the colors in `DESIGN.md`. Resizing the window scales the map and keeps all of it visible. Closing the window stops every thread. The libGDX version is recorded in the stack table. The CLI still builds and runs. |
+| G-01 | libGDX desktop window and 3D `GuiRenderer` | B01 | C-05 | 22 Nov | `make run-gui` opens a window on all four members' machines and draws the same `WorldSnapshot` as the CLI as low-poly 3D geometry. Resizing keeps the entire arena visible. Closing the window stops every thread. The CLI still builds and runs. |
 | G-02 | GUI key input | B01 | G-01 | 24 Nov | Every action available in the CLI works in the GUI through the same `Command` objects, and two keys held together are both read. |
-| G-03 | GUI menu, HUD, pause, and game over screens | B01 | G-01, C-07 | 27 Nov | The full flow from menu to WIN or LOSE can be played without the terminal. Menus and the HUD are laid out with Scene2D tables, not fixed positions. |
-| G-04 | Sprites and animation for movement, explosions, warnings, and lava states | B01 | G-01 | 1 Dec | A step between tiles is drawn smoothly. Explosion, warning, and the three lava states are each distinguishable at a glance. The game holds 20 ticks per second. |
+| G-03 | GUI menu, HUD, pause, and game over screens | B01 | G-01, G-02, C-07 | 27 Nov | The full flow from menu to WIN or LOSE can be played without the terminal. Scene2D tables lay out the HUD and menus. Mouse and keyboard select the same actions. |
+| G-04 | 3D animation for movement, explosions, warnings, and lava states | B01 | G-01 | 1 Dec | A step between tiles is drawn smoothly. Explosion, warning, and the three lava states are each distinguishable at a glance. The game holds 20 ticks per second. |
 
 ### Other bonuses
 
@@ -572,5 +580,5 @@ Task dependencies remain unchanged. Areli owns the map, environment, configurati
 | X-04 | Local Multiplayer, two-player co-op | Marshall | B04 | C-06, B-07 | 1 Dec | Two players with separate key bindings share the map, score, and timer. The eight rules in B04 each have a test or a recorded manual check. Both players moving at the same time is verified in the GUI. The terminal's limit is stated in How to Play. See PRD open question 12. |
 | X-05 | Creativity feature | Ilham | BXX | — | 1 Dec | **Pending.** The team picks the feature by 20 Nov and replaces this row with real criteria. |
 | X-06 | Customize Character | Laura | B01 | G-03, G-04 | 4 Dec | Players select a skin, color, outfit, and helmet in the lobby. The color palette and HEX input update a 360° preview. The chosen look applies in the arena and is restored on the next launch. |
-| X-07 | Audio | Laura | B01 | G-03 | 4 Dec | Background music loops in the lobby and arena. Gameplay events play distinct sound effects. Audio Settings opens from the lobby and pause menu, sets Music and SFX independently from 1 to 100, and restores both levels on launch. |
+| X-07 | Audio | Laura | B01 | G-03 | 4 Dec | Background music loops in the lobby and arena. Gameplay events play distinct sound effects. Audio Settings opens from the lobby and pause menu, sets Music and SFX independently from 0 to 100. At 0 the category is silent. Saved levels are restored on launch. |
 | X-08 | Animated Background | Laura | B01 | G-04 | 4 Dec | Lava highlights flow down the volcanic backdrop and embers drift behind the lobby and arena. Resizing preserves the backdrop proportions and keeps the full arena visible. |

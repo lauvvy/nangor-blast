@@ -2,8 +2,10 @@ package nangorblast.editor;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -119,10 +121,15 @@ public final class MapEditor {
      * moves it, and overwriting the spawn is refused.
      */
     public void place(char symbol) {
+        place(cursor, symbol);
+    }
+
+    /** Paints a selected tile using the same rules as the keyboard editor. */
+    public void place(Position position, char symbol) {
         if (PALETTE.indexOf(symbol) < 0) {
             throw new IllegalArgumentException("Not a map symbol: '" + symbol + "'");
         }
-        if (at(cursor) == 'P' && symbol != 'P') {
+        if (at(position) == 'P' && symbol != 'P') {
             throw new IllegalArgumentException("Place P somewhere else first to move the player spawn");
         }
         if (symbol == 'P') {
@@ -134,7 +141,7 @@ public final class MapEditor {
                 }
             }
         }
-        tiles[cursor.row()][cursor.col()] = symbol;
+        tiles[position.row()][position.col()] = symbol;
     }
 
     /** How many tiles hold {@code symbol}, for the status line. */
@@ -171,11 +178,23 @@ public final class MapEditor {
             throw new InvalidMapException("Not saved: " + problem.get().getMessage(), problem.get());
         }
         try {
-            Path parent = file.toAbsolutePath().getParent();
-            if (parent != null) {
-                Files.createDirectories(parent);
+            Path target = file.toAbsolutePath();
+            Path parent = target.getParent();
+            if (parent == null) {
+                throw new IOException("Expected a map filename");
             }
-            Files.writeString(file, String.join("\n", rows()) + "\n", StandardCharsets.UTF_8);
+            Files.createDirectories(parent);
+            Path draft = Files.createTempFile(parent, ".map-maker-", ".tmp");
+            try {
+                Files.writeString(draft, String.join("\n", rows()) + "\n", StandardCharsets.UTF_8);
+                try {
+                    Files.move(draft, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ex) {
+                    Files.move(draft, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(draft);
+            }
         } catch (IOException ex) {
             throw new InvalidMapException("Cannot save map '" + file + "': " + ex.getMessage(), ex);
         }

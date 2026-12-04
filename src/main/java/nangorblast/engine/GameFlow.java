@@ -6,6 +6,7 @@ import java.util.Deque;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -14,6 +15,7 @@ import java.util.function.Function;
 import nangorblast.core.GameState;
 import nangorblast.input.Action;
 import nangorblast.input.Command;
+import nangorblast.input.KeyBindings;
 import nangorblast.model.GameWorld;
 import nangorblast.view.WorldSnapshot.Panel;
 import org.slf4j.Logger;
@@ -30,9 +32,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Menu keys: move up and down to select, confirm to choose, a number to choose that item,
  * back to return. Any other key shows an error on the message line and the menu stays open.
- * A discrete action repeated within {@link #REPEAT_GUARD_SECONDS} is ignored, so a held key
- * toggles pause once; the window is longer than the usual 0.5 s key-repeat delay of the
- * operating system. Time is counted with {@code dt} in {@link #afterTick}, never a clock.
+ * For terminal input, a discrete action repeated within {@link #REPEAT_GUARD_SECONDS} is
+ * ignored. Desktop input filters repeats using release events. Game flow counts time with
+ * {@code dt} in {@link #afterTick}, never a clock.
  */
 public final class GameFlow implements CommandHandler {
 
@@ -57,6 +59,8 @@ public final class GameFlow implements CommandHandler {
 
     private final Function<Action, String> key;
     private final Consumer<Outcome> onExit;
+    private final boolean guardKeyRepeats;
+    private final List<String> coOpHelp;
 
     // Game-loop thread only.
     private final Deque<Screen> stack = new ArrayDeque<>();
@@ -65,8 +69,6 @@ public final class GameFlow implements CommandHandler {
     private double time;
     private final Map<Action, Double> lastSeen = new EnumMap<>(Action.class);
     private boolean exited;
-
-    // Bonus
     private Function<GameWorld, List<String>> summary = world -> List.of();
 
     /**
@@ -74,15 +76,32 @@ public final class GameFlow implements CommandHandler {
      * @param onExit called on the game-loop thread when a screen ends the session
      */
     public GameFlow(Function<Action, String> key, Consumer<Outcome> onExit) {
+        this(key, onExit, true);
+    }
+
+    /** An input source with release events can filter repeats before submitting commands. */
+    public GameFlow(Function<Action, String> key, Consumer<Outcome> onExit, boolean guardKeyRepeats) {
+        this(key, onExit, guardKeyRepeats, List.of());
+    }
+
+    /** Shows controls for both players when player two has configurable keys. */
+    public GameFlow(KeyBindings bindings, Consumer<Outcome> onExit, boolean guardKeyRepeats) {
+        this(bindings::label, onExit, guardKeyRepeats, coOpHelp(bindings, guardKeyRepeats));
+    }
+
+    private GameFlow(Function<Action, String> key, Consumer<Outcome> onExit, boolean guardKeyRepeats,
+                     List<String> coOpHelp) {
         this.key = Objects.requireNonNull(key, "key");
         this.onExit = Objects.requireNonNull(onExit, "onExit");
+        this.guardKeyRepeats = guardKeyRepeats;
+        this.coOpHelp = coOpHelp;
     }
 
     @Override
     public void handle(GameWorld world, Command command) {
         openScreenFor(world);
         Action action = command.action();
-        if (exited || repeated(action)) {
+        if (exited || command.playerIndex() != 0 || (guardKeyRepeats && repeated(action))) {
             return;
         }
         if (stack.isEmpty()) {
@@ -146,7 +165,7 @@ public final class GameFlow implements CommandHandler {
             return;
         }
         switch (world.state()) {
-            case MENU -> push(mainMenu());
+            case MENU -> push(mainMenu(world));
             case WIN, LOSE -> push(gameOver(world));
             case PLAYING, PAUSED -> { }
         }
@@ -203,15 +222,15 @@ public final class GameFlow implements CommandHandler {
 
     // --- Screens ---
 
-    private Screen mainMenu() {
-        return new Screen("NANGOR BLAST", List.of("Red Mountain"), List.of(
+    private Screen mainMenu(GameWorld world) {
+        return new Screen("NANGOR BLAST", List.of(world.mapName()), List.of(
                 new Item("Start Game", this::resume),
                 new Item("How to Play", w -> push(howToPlay())),
                 new Item("Exit", w -> exit(Outcome.QUIT))), null, false);
     }
 
     private Screen howToPlay() {
-        return new Screen("How to Play", List.of(
+        List<String> lines = new ArrayList<>(List.of(
                 "Beat 5 enemies and Hades, then reach X.",
                 row("Move", key.apply(Action.MOVE_UP) + " " + key.apply(Action.MOVE_LEFT) + " "
                         + key.apply(Action.MOVE_DOWN) + " " + key.apply(Action.MOVE_RIGHT)),
@@ -219,13 +238,41 @@ public final class GameFlow implements CommandHandler {
                 row("Bomb type", key.apply(Action.SELECT_NORMAL) + " " + key.apply(Action.SELECT_PUMPED) + " "
                         + key.apply(Action.SELECT_REMOTE) + "  Normal Pumped Remote"),
                 row("Detonate", key.apply(Action.DETONATE) + "  Pause " + key.apply(Action.PAUSE)),
-                "2P: tap keys, do not hold two at once.",
                 row("Menu", key.apply(Action.MOVE_UP) + " " + key.apply(Action.MOVE_DOWN) + " "
                         + key.apply(Action.CONFIRM) + " " + key.apply(Action.BACK) + "  Move Choose Back"),
                 row("Choose", key.apply(Action.CHOICE_1) + " " + key.apply(Action.CHOICE_2) + " "
                         + key.apply(Action.CHOICE_3) + "  Item 1 2 3"),
-                "Blasts, enemies, lava, and Hades hurt."),
+                "Blasts, enemies, lava, and Hades hurt."));
+        lines.addAll(coOpHelp);
+        return new Screen("How to Play", List.copyOf(lines),
                 List.of(new Item("Back", this::pop)), this::pop, false);
+    }
+
+    private static List<String> coOpHelp(KeyBindings bindings, boolean terminalInput) {
+        if (bindings.keysFor(new Command(1, Action.MOVE_UP)).isEmpty()) {
+            return List.of();
+        }
+        List<String> help = new ArrayList<>(List.of(
+                row("P2 move", keysForPlayerTwo(bindings, Action.MOVE_UP, Action.MOVE_LEFT,
+                        Action.MOVE_DOWN, Action.MOVE_RIGHT)),
+                row("P2 bomb", keysForPlayerTwo(bindings, Action.PLACE_BOMB)
+                        + "  Kick " + keysForPlayerTwo(bindings, Action.KICK)
+                        + "  Detonate " + keysForPlayerTwo(bindings, Action.DETONATE)),
+                row("P2 type", keysForPlayerTwo(bindings, Action.SELECT_NORMAL, Action.SELECT_PUMPED,
+                        Action.SELECT_REMOTE) + "  Normal Pumped Remote")));
+        if (terminalInput) {
+            help.add("Tap keys when playing co-op in the terminal.");
+        }
+        return List.copyOf(help);
+    }
+
+    private static String keysForPlayerTwo(KeyBindings bindings, Action... actions) {
+        List<String> labels = new ArrayList<>(actions.length);
+        for (Action action : actions) {
+            List<String> keys = bindings.keysFor(new Command(1, action));
+            labels.add(keys.isEmpty() ? "-" : keys.getFirst().toUpperCase(Locale.ROOT));
+        }
+        return String.join(" ", labels);
     }
 
     private static String row(String label, String keys) {
@@ -241,16 +288,15 @@ public final class GameFlow implements CommandHandler {
 
     private Screen gameOver(GameWorld world) {
         String title = world.state() == GameState.WIN ? "You win!" : "Game over";
-        List<String> lines = new ArrayList<>();         // Bonus
-        lines.add("Final score  " + world.score());     // Bonus
-        lines.addAll(summary.apply(world));             // Bonus
+        List<String> lines = new ArrayList<>();
+        lines.add("Final score  " + world.score());
+        lines.addAll(summary.apply(world));
         return new Screen(title, List.copyOf(lines), List.of(
                 new Item("Play Again", w -> exit(Outcome.RESTART)),
                 new Item("Main Menu", w -> exit(Outcome.MENU)),
                 new Item("Exit", w -> exit(Outcome.QUIT))), null, false);
     }
 
-    // Bonus
     public void setSummary(Function<GameWorld, List<String>> summary) {
         this.summary = Objects.requireNonNull(summary, "summary");
     }

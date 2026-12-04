@@ -16,6 +16,7 @@ import nangorblast.engine.GameSystem;
 import nangorblast.engine.PlayerSystem;
 import nangorblast.input.Action;
 import nangorblast.input.Command;
+import nangorblast.mapio.GameConfig;
 import nangorblast.model.Entity;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
@@ -112,7 +113,8 @@ class MvpZeroTest {
         GameWorld fresh = GameFactory.newWorld(); // what Main builds for Restart and Main Menu
         assertEquals(Player.START_LIVES, fresh.player().lives());
         assertEquals(0, fresh.score());
-        assertEquals(GameFactory.TIME_LIMIT, fresh.timeLeft());
+        double configuredTimeLimit = GameConfig.load(ConfigPaths.file("game.properties")).timeLimit();
+        assertEquals(configuredTimeLimit, fresh.timeLeft());
         assertEquals(new Position(1, 1), fresh.player().position());
         assertEquals(GameState.MENU, fresh.state());
         assertEquals(world.entities().size(), fresh.entities().size(), "every block, enemy, and exit is back");

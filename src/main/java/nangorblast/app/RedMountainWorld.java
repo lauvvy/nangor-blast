@@ -30,10 +30,7 @@ final class RedMountainWorld {
     }
 
     static GameWorld load(Path file, String name, Random random) {
-        return load(file, name, random, readConfig());
-    }
-
-    static GameWorld load(Path file, String name, Random random, GameConfig config) {
+        GameConfig config = readConfig();
         List<String> rows = new ArrayList<>();
 
         EntityFactory entities;
@@ -65,6 +62,7 @@ final class RedMountainWorld {
             return load(file, "Red Mountain", new Random(), config);
         }
 
+        GameConfig config = readConfig();
         return menu(customLoader(config).load(file, new Random()), config);
     }
 
@@ -73,23 +71,16 @@ final class RedMountainWorld {
         return menu(customLoader(config).parse(name, rows, new Random()), config);
     }
 
-    static GameConfig readConfig() {
+    private static GameConfig readConfig() {
         return GameConfig.load(ConfigPaths.file("game.properties"));
     }
 
-    private static java.util.function.Function<Position, LavaTile> lavaFactory(GameConfig config) {
-        return position -> new LavaTile(position,
-                config.lavaDormantSeconds(),
-                config.lavaWarningSeconds(),
-                config.lavaEruptingSeconds());
-    }
-
     private static MapLoader customLoader(GameConfig config) {
-        EntityFactory entities = new EntityFactory(config.playerSpeed(), config.startLives(),
+        EntityFactory entities = new EntityFactory(config.playerSpeed(),
                 position -> new NormalEnemy(position,
                         new ChaseBehavior(new PatrolBehavior(List.of(position))),
                         config.enemySpeed()),
-                Hades::new, lavaFactory(config));
+                Hades::new, LavaTile::new);
         return new MapLoader(entities, config.timeLimit());
     }
 
