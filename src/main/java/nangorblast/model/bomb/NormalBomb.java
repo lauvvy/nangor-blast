@@ -12,7 +12,18 @@ public final class NormalBomb extends Bomb {
     public static final double FUSE_SECONDS = 3.0;
 
     public NormalBomb(Position position, Player owner) {
-        super(position, owner, owner.blastRange(), FUSE_SECONDS);
+        this(position, owner, FUSE_SECONDS);
+    }
+
+    public NormalBomb(Position position, Player owner, double fuseSeconds) {
+        super(position, owner, owner.blastRange(), requirePositiveFuse(fuseSeconds));
+    }
+
+    private static double requirePositiveFuse(double fuseSeconds) {
+        if (!Double.isFinite(fuseSeconds) || fuseSeconds <= 0) {
+            throw new IllegalArgumentException("Fuse time must be finite and positive, got " + fuseSeconds);
+        }
+        return fuseSeconds;
     }
 
     @Override

@@ -11,9 +11,14 @@ public final class BombFactory {
     }
 
     public static Bomb create(BombType type, Position position, Player owner) {
+        return create(type, position, owner, NormalBomb.FUSE_SECONDS, PumpedBomb.FUSE_SECONDS);
+    }
+
+    public static Bomb create(BombType type, Position position, Player owner,
+            double normalFuseSeconds, double pumpedFuseSeconds) {
         return switch (type) {
-            case NORMAL -> new NormalBomb(position, owner);
-            case PUMPED -> new PumpedBomb(position, owner);
+            case NORMAL -> new NormalBomb(position, owner, normalFuseSeconds);
+            case PUMPED -> new PumpedBomb(position, owner, pumpedFuseSeconds);
             case REMOTE -> new RemoteBomb(position, owner);
         };
     }

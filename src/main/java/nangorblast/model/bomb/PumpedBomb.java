@@ -13,7 +13,18 @@ public final class PumpedBomb extends Bomb {
     public static final int MAX_RANGE = 7;
 
     public PumpedBomb(Position position, Player owner) {
-        super(position, owner, Math.min(owner.blastRange() + 2, MAX_RANGE), FUSE_SECONDS);
+        this(position, owner, FUSE_SECONDS);
+    }
+
+    public PumpedBomb(Position position, Player owner, double fuseSeconds) {
+        super(position, owner, Math.min(owner.blastRange() + 2, MAX_RANGE), requirePositiveFuse(fuseSeconds));
+    }
+
+    private static double requirePositiveFuse(double fuseSeconds) {
+        if (!Double.isFinite(fuseSeconds) || fuseSeconds <= 0) {
+            throw new IllegalArgumentException("Fuse time must be finite and positive, got " + fuseSeconds);
+        }
+        return fuseSeconds;
     }
 
     @Override
