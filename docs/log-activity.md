@@ -49,6 +49,7 @@ Aturan pengisian:
 | 4 Desember 2026 | `X-06` Customize Character dan `X-08` Animated Background | Menyelesaikan transisi ke Customize dan memeriksa penampilan kedua pemain, pratinjau 360°, dan opsi penampilan. Memeriksa aliran lava serta bara bergerak di lobi dan arena Red Mountain. Kedua tugas dicatat selesai di `feat/G-04-gui-animation`. |
 | 4 Desember 2026 | `X-07` audio loading, respawn, dan hasil ronde | Menambahkan audio saat loading dan respawn, fanfare kemenangan 7,4 detik, dan melodi Game Over 6,8 detik. Uji OpenAL memeriksa pemutaran sekali, SFX senyap pada level 0, dan penghentian audio saat keluar dari panel hasil. |
 | 4 Desember 2026 | `X-01` dokumentasi lima design pattern | Mencocokkan Strategy, Simple Factory, Observer, Command, dan Adapter dengan implementasi Java. Menambahkan tautan ke kelas yang menerapkan setiap pola dan menjelaskan alasannya di `ARCHITECTURE.md`. Build JDK 21 berhasil dan 362 tes lulus. |
+| 4 Desember 2026 | Pembaruan status tugas di TODO main | Mengubah status 7 tugas dari Pending dan 8 tugas dari In progress menjadi Done di `TODO.md` pada branch `main`. |
 
 ## Marshall Farrell Attalla K / 18225062
 
