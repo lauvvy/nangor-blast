@@ -454,15 +454,25 @@ This table is the source for the demo explanation and the booklet. Update it whe
 | Collections | `List` for entities, `Map` and `EnumMap` for key bindings and glyphs, `Set<Position>` for explosion and warning tiles, `Deque` for breadth-first search, `BlockingQueue` for commands. |
 | Concurrency | The three threads, `ExecutorService`, `BlockingQueue`, and the `volatile` snapshot. |
 
+### Five design patterns
+
 | Design pattern | Where | Why |
 | --- | --- | --- |
-| State | `GameState` and the game flow. `LavaState`. Chase Enemy `PATROL` and `CHASE`. Boss warning, active, and cooldown. | Behavior changes with the state and transitions are explicit. |
-| Strategy | `MovementBehavior` for enemies. `AttackPattern` for Hades. | A new behavior or attack is a new class. |
-| Factory Method | `EntityFactory` from map characters. `BombFactory` from `BombType`. | Creation rules sit in one place. |
-| Observer | `EventBus` with `ScoreSystem`, the HUD, and the logger as listeners. | Systems stay unaware of each other. |
-| Command | `Command` records from `InputSource`, queued for the game loop, applied by `PlayerSystem`. | CLI, GUI, and a second player share the same actions. Input is decoupled from when and where it is applied. |
+| Strategy | `MovementBehavior` with `PatrolBehavior` and `ChaseBehavior`. `AttackPattern` with `HeavyPunch` and `SpinAttack`. | Enemy and boss systems use a common interface for each family, so a behavior can vary independently of the system that runs it. |
+| Simple Factory | `EntityFactory.create` and `BombFactory.create`. | The map symbol or bomb type selects the concrete object. Callers share the creation rules and work with `Entity` or `Bomb`. |
+| Observer | `EventBus`, `EnemyDefeated`, `PlayerDamaged`, `ScoreSystem`, and `RunStats`. | Typed events let independent listeners update the score, defeated-enemy count, and lives lost when gameplay changes. |
+| Command | `KeyBindings`, `Command`, `GameLoop`, and `CommandHandler`. | A command stores an action and player index. The game loop dispatches queued commands each tick, so input can arrive independently. |
+| Adapter | `CliInput`, JLine `BindingReader`, and `InputSource`. | The adapter converts JLine input into game commands. `GameSession` uses the `InputSource` interface to connect input to the game. |
 
-MVC is the overall architecture and is described in the booklet beside these five.
+The implementation can be traced from these entry points.
+
+- Strategy selection and execution in [`EnemySystem`](../src/main/java/nangorblast/engine/enemy/EnemySystem.java) and [`BossSystem`](../src/main/java/nangorblast/engine/enemy/BossSystem.java).
+- Map and bomb construction in [`EntityFactory`](../src/main/java/nangorblast/mapio/EntityFactory.java) and [`BombFactory`](../src/main/java/nangorblast/model/bomb/BombFactory.java).
+- Event registration in [`ScoreSystem.attachTo`](../src/main/java/nangorblast/engine/bomb/ScoreSystem.java) and [`RunStats.listenTo`](../src/main/java/nangorblast/engine/RunStats.java).
+- Command queue dispatch in [`GameLoop`](../src/main/java/nangorblast/engine/GameLoop.java) and engine handlers registered by [`GameFactory`](../src/main/java/nangorblast/app/GameFactory.java).
+- JLine adaptation in [`CliInput.start`](../src/main/java/nangorblast/view/cli/CliInput.java) and queue connection in [`GameSession.start`](../src/main/java/nangorblast/app/GameSession.java).
+
+MVC describes the application architecture. The game flow, lava cycle, and enemy and boss phases use explicit state transitions.
 
 | SOLID principle | Where |
 | --- | --- |
