@@ -30,6 +30,8 @@ final class DesktopAudio implements Disposable {
     private static final float LOADING_MUSIC_GAIN = gain(-12);
     private static final float PAUSED_GAIN = gain(-15);
     private static final float FADE_PER_SECOND = MUSIC_GAIN / .36f;
+    private static final float RESULT_FADE_PER_SECOND = MUSIC_GAIN / .10f;
+    private static final float RESULT_OVERLAP_GAIN = gain(-4);
     private final Loop lobby = new Loop(loadMusic("quarry-lights"));
     private final Loop arena = new Loop(loadMusic("ember-run"));
     private final Map<Effect, Sound> sounds = new EnumMap<>(Effect.class);
@@ -51,25 +53,32 @@ final class DesktopAudio implements Disposable {
     }
 
     void update(WorldSnapshot snapshot, float delta) {
-        float step = Math.clamp(delta, 0, .10f) * FADE_PER_SECOND;
+        float frameSeconds = Math.clamp(delta, 0, .10f);
+        float step = frameSeconds * FADE_PER_SECOND;
         float musicScale = musicVolume / (float) MAX_VOLUME;
+        GameState state = snapshot.state();
+        boolean showingResult = state == GameState.WIN || state == GameState.LOSE;
         float lobbyGain = loadingArena && sfxVolume > 0 ? LOADING_MUSIC_GAIN : MUSIC_GAIN;
-        lobby.fadeTo(snapshot.state() == GameState.MENU ? lobbyGain * musicScale : 0, step);
-        float arenaGain = switch (snapshot.state()) {
+        lobby.fadeTo(state == GameState.MENU ? lobbyGain * musicScale : 0, step);
+        float arenaGain = switch (state) {
             case MENU, WIN, LOSE -> 0;
             case PLAYING -> MUSIC_GAIN;
             case PAUSED -> PAUSED_GAIN;
         };
-        arena.fadeTo(arenaGain * musicScale, step);
+        float arenaStep = showingResult ? frameSeconds * RESULT_FADE_PER_SECOND : step;
+        arena.fadeTo(arenaGain * musicScale, arenaStep);
         if (snapshot != previous) {
-            if (previous != null && snapshot.state() != previous.state()) {
+            if (previous != null && state != previous.state()) {
                 switch (previous.state()) {
                     case WIN -> stop(Effect.WIN);
                     case LOSE -> stop(Effect.LOSE);
                     default -> { }
                 }
             }
-            effectsBetween(previous, snapshot).forEach(this::play);
+            for (Effect effect : effectsBetween(previous, snapshot)) {
+                boolean resultCue = effect == Effect.WIN || effect == Effect.LOSE;
+                play(effect, showingResult && !resultCue ? RESULT_OVERLAP_GAIN : 1);
+            }
             previous = snapshot;
         }
     }
@@ -163,10 +172,14 @@ final class DesktopAudio implements Disposable {
     }
 
     private void play(Effect effect) {
+        play(effect, 1);
+    }
+
+    private void play(Effect effect, float mixGain) {
         Sound sound = sounds.get(effect);
         if (sound != null && sfxVolume > 0) {
             float pitch = 1 + effect.pitchVariation * (2 * ThreadLocalRandom.current().nextFloat() - 1);
-            sound.play(effect.volume * sfxVolume / MAX_VOLUME, pitch, 0);
+            sound.play(mixGain * effect.volume * sfxVolume / MAX_VOLUME, pitch, 0);
         }
     }
 
@@ -304,8 +317,8 @@ final class DesktopAudio implements Disposable {
         WARNING("hades-warning", .32f, 0),
         LAVA_WARNING("lava-warning", .48f, 0),
         LAVA_ERUPT("lava-erupt", .46f, 0),
-        WIN("win", .61f, 0),
-        LOSE("lose", .55f, 0);
+        WIN("win", .82f, 0),
+        LOSE("lose", .84f, 0);
 
         private final String file;
         private final float volume;
