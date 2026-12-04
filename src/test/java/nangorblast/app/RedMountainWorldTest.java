@@ -12,13 +12,26 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.LinkedBlockingQueue;
+import nangorblast.core.BombType;
 import nangorblast.core.EntityKind;
 import nangorblast.core.GameState;
 import nangorblast.core.InvalidMapException;
+import nangorblast.core.PlayerDamaged;
 import nangorblast.core.Position;
+import nangorblast.engine.GameFlow;
+import nangorblast.engine.GameLoop;
+import nangorblast.engine.LifeSystem;
+import nangorblast.engine.bomb.BombSystem;
 import nangorblast.engine.enemy.EnemySystem;
+import nangorblast.input.Action;
+import nangorblast.input.Command;
+import nangorblast.mapio.GameConfig;
+import nangorblast.model.Damage;
+import nangorblast.model.DamageSource;
 import nangorblast.model.Exit;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
@@ -31,6 +44,7 @@ import nangorblast.model.enemy.ChaseBehavior;
 import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.enemy.PatrolBehavior;
 import nangorblast.model.explosion.Explosion;
+import nangorblast.model.map.LavaState;
 import nangorblast.model.map.LavaTile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -161,5 +175,81 @@ class RedMountainWorldTest {
                 () -> GameFactory.newWorld(invalid, new Random(1)));
         assertTrue(unknown.getMessage().contains(invalid.toString()));
         assertTrue(unknown.getMessage().contains("row 2, column 3"));
+    }
+
+    @Test
+    void customGameConfigAppliesAllGameplaySettingsToWorldAndLoop() throws IOException {
+        Path configFile = temporary.resolve("custom-game.properties");
+        Files.writeString(configFile, """
+                player.speed=5.0
+                game.timeLimitSeconds=180
+                enemy.chaseIds=4,5
+                enemy.1.path=11,2 11,3 12,3
+                enemy.2.path=2,5 3,5
+                enemy.3.path=5,7 6,7 7,7
+                enemy.4.path=1,8 2,8 3,8
+                enemy.5.path=12,8 11,8 10,8
+                game.ticksPerSecond=30
+                player.startLives=4
+                enemy.speed=3.5
+                bomb.normalFuseSeconds=2.0
+                bomb.pumpedFuseSeconds=3.5
+                powerUp.dropChance=0.75
+                lava.dormantSeconds=2.0
+                lava.warningSeconds=0.5
+                lava.eruptingSeconds=0.75
+                """, StandardCharsets.UTF_8);
+        GameConfig config = GameConfig.load(configFile);
+
+        GameWorld world = RedMountainWorld.load(GameFactory.MAP_FILE, "Red Mountain", new Random(7), config);
+        assertEquals(5.0, world.player().baseSpeed());
+        assertEquals(180.0, world.timeLeft());
+        assertEquals(4, world.player().lives());
+        assertEquals(4, world.player().startLives());
+        assertEquals(0.75, world.powerUpDropChance());
+        assertTrue(world.entities(NormalEnemy.class).stream().allMatch(e -> e.getSpeed() == 3.5));
+
+        GameFactory.addSecondPlayer(world);
+        assertEquals(4, world.player(1).orElseThrow().lives());
+
+        // LifeSystem uses player.startLives() so custom startLives does not emit a false hit.
+        List<PlayerDamaged> damaged = new ArrayList<>();
+        world.bus().subscribe(PlayerDamaged.class, damaged::add);
+        LifeSystem lifeSystem = new LifeSystem();
+        lifeSystem.update(world, 0.05);
+        assertTrue(damaged.isEmpty());
+        world.player().takeDamage(new Damage(1, Damage.newActivationId(), DamageSource.EXPLOSION));
+        lifeSystem.update(world, 0.05);
+        assertEquals(List.of(new PlayerDamaged(0, 3)), damaged);
+
+        // LavaTile uses configured dormant/warning/erupting durations.
+        LavaTile lava = (LavaTile) world.map().lavaTiles().get(0);
+        lava.tick(1.9);
+        assertEquals(LavaState.DORMANT, lava.state());
+        lava.tick(0.1);
+        assertEquals(LavaState.WARNING, lava.state());
+        lava.tick(0.5);
+        assertEquals(LavaState.ERUPTING, lava.state());
+        lava.tick(0.75);
+        assertEquals(LavaState.DORMANT, lava.state());
+
+        // BombSystem uses configured normal and pumped fuse durations.
+        world.setState(GameState.PLAYING);
+        BombSystem bombs = new BombSystem(config.normalFuseSeconds(), config.pumpedFuseSeconds());
+        world.player().increaseBombCapacity();
+        bombs.handle(world, new Command(0, Action.PLACE_BOMB));
+        Bomb normal = world.entities(Bomb.class).get(0);
+        assertEquals(2.0, normal.fuseTime());
+
+        world.player().moveTo(new Position(2, 1));
+        world.player().selectBomb(BombType.PUMPED);
+        bombs.handle(world, new Command(0, Action.PLACE_BOMB));
+        Bomb pumped = world.firstAt(new Position(2, 1), Bomb.class).orElseThrow();
+        assertEquals(3.5, pumped.fuseTime());
+
+        // GameLoop uses configured ticksPerSecond.
+        GameLoop loop = GameFactory.newLoop(world, new LinkedBlockingQueue<>(),
+                new GameFlow(Action::name, o -> { }), config);
+        assertEquals(30, loop.ticksPerSecond());
     }
 }

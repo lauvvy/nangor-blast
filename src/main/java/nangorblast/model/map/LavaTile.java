@@ -14,12 +14,29 @@ public final class LavaTile extends Tile {
 
     private static final double EPSILON = 1e-9; // absorbs rounding in repeated dt sums
 
+    private final double dormantSeconds;
+    private final double warningSeconds;
+    private final double eruptingSeconds;
     private LavaState state = LavaState.DORMANT;
     private double elapsed;
     private long eruptionId;
 
     public LavaTile(Position position) {
+        this(position, LavaState.DORMANT.seconds(), LavaState.WARNING.seconds(), LavaState.ERUPTING.seconds());
+    }
+
+    public LavaTile(Position position, double dormantSeconds, double warningSeconds, double eruptingSeconds) {
         super(position);
+        this.dormantSeconds = requirePositive("dormantSeconds", dormantSeconds);
+        this.warningSeconds = requirePositive("warningSeconds", warningSeconds);
+        this.eruptingSeconds = requirePositive("eruptingSeconds", eruptingSeconds);
+    }
+
+    private static double requirePositive(String name, double seconds) {
+        if (!Double.isFinite(seconds) || seconds <= 0) {
+            throw new IllegalArgumentException(name + " must be finite and positive, got " + seconds);
+        }
+        return seconds;
     }
 
     public LavaState state() {
@@ -45,13 +62,21 @@ public final class LavaTile extends Tile {
             throw new IllegalArgumentException("dt must not be negative, got " + dt);
         }
         elapsed += dt;
-        while (elapsed + EPSILON >= state.seconds()) {
-            elapsed = Math.max(0, elapsed - state.seconds());
+        while (elapsed + EPSILON >= durationOf(state)) {
+            elapsed = Math.max(0, elapsed - durationOf(state));
             state = state.next();
             if (state == LavaState.ERUPTING) {
                 eruptionId = Damage.newActivationId();
             }
         }
+    }
+
+    private double durationOf(LavaState phase) {
+        return switch (phase) {
+            case DORMANT -> dormantSeconds;
+            case WARNING -> warningSeconds;
+            case ERUPTING -> eruptingSeconds;
+        };
     }
 
     @Override

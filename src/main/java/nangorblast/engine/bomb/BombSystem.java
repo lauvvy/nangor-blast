@@ -13,6 +13,8 @@ import nangorblast.model.Hostile;
 import nangorblast.model.Player;
 import nangorblast.model.bomb.Bomb;
 import nangorblast.model.bomb.BombFactory;
+import nangorblast.model.bomb.NormalBomb;
+import nangorblast.model.bomb.PumpedBomb;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,8 +22,7 @@ import org.slf4j.LoggerFactory;
  * Places bombs (F01.2.5, F02.3.1), counts their fuses down (F02.2.1), and kicks and slides
  * them (B02).
  *
- * <p>A handler and a system with no state of its own, so separate instances in the handler
- * list and the system list behave the same.
+ * <p>Holds only immutable fuse-time configuration, with no per-tick mutable state.
  */
 public final class BombSystem implements CommandHandler, GameSystem {
 
@@ -29,6 +30,25 @@ public final class BombSystem implements CommandHandler, GameSystem {
     public static final double KICK_SPEED = 8.0;
 
     private static final Logger LOG = LoggerFactory.getLogger(BombSystem.class);
+
+    private final double normalFuseSeconds;
+    private final double pumpedFuseSeconds;
+
+    public BombSystem() {
+        this(NormalBomb.FUSE_SECONDS, PumpedBomb.FUSE_SECONDS);
+    }
+
+    public BombSystem(double normalFuseSeconds, double pumpedFuseSeconds) {
+        this.normalFuseSeconds = requirePositiveFuse("normalFuseSeconds", normalFuseSeconds);
+        this.pumpedFuseSeconds = requirePositiveFuse("pumpedFuseSeconds", pumpedFuseSeconds);
+    }
+
+    private static double requirePositiveFuse(String name, double seconds) {
+        if (!Double.isFinite(seconds) || seconds <= 0) {
+            throw new IllegalArgumentException(name + " must be finite and positive, got " + seconds);
+        }
+        return seconds;
+    }
 
     @Override
     public void handle(GameWorld world, Command command) {
@@ -45,7 +65,7 @@ public final class BombSystem implements CommandHandler, GameSystem {
         }
     }
 
-    private static void place(GameWorld world, Player player) {
+    private void place(GameWorld world, Player player) {
         Position tile = player.position();
         if (!player.canPlaceBomb()) {
             LOG.debug("Player {} cannot place a bomb: capacity {} is full", player.playerIndex(),
@@ -56,7 +76,8 @@ public final class BombSystem implements CommandHandler, GameSystem {
             LOG.debug("Player {} cannot place a bomb: {} already holds one", player.playerIndex(), tile);
             return;
         }
-        Bomb bomb = BombFactory.create(player.selectedBomb(), tile, player);
+        Bomb bomb = BombFactory.create(player.selectedBomb(), tile, player,
+                normalFuseSeconds, pumpedFuseSeconds);
         world.add(bomb);
         player.bombPlaced();
         LOG.debug("Player {} placed a {} bomb at {}", player.playerIndex(), bomb.type(), tile);

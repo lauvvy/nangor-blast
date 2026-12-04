@@ -14,6 +14,7 @@ import java.util.Properties;
 import java.util.Set;
 import nangorblast.core.ConfigLoadException;
 import nangorblast.core.Position;
+import nangorblast.model.Player;
 
 public final class GameConfig {
     private static final int ENEMY_COUNT = 5;
@@ -38,7 +39,7 @@ public final class GameConfig {
         playerSpeed = requireDouble("player.speed");
         timeLimit = requireDouble("game.timeLimitSeconds");
         ticksPerSecond = requirePositiveInt("game.ticksPerSecond");
-        startLives = requirePositiveInt("player.startLives");
+        startLives = requireIntInRange("player.startLives", 1, Player.MAX_LIVES);
         enemySpeed = requireDouble("enemy.speed");
         normalFuseSeconds = requireDouble("bomb.normalFuseSeconds");
         pumpedFuseSeconds = requireDouble("bomb.pumpedFuseSeconds");
@@ -123,6 +124,14 @@ public final class GameConfig {
         return value;
     }
 
+    private int requireIntInRange(String key, int min, int max) {
+        int value = parseInt(key, requiredValue(key));
+        if (value < min || value > max) {
+            throw invalid(key, "expected an integer between " + min + " and " + max);
+        }
+        return value;
+    }
+
     private double requireProbability(String key) {
         String raw = requiredValue(key);
         try {
@@ -150,6 +159,34 @@ public final class GameConfig {
 
     public double timeLimit() {
         return timeLimit;
+    }
+
+    public int ticksPerSecond() {
+        return ticksPerSecond;
+    }
+
+    public int startLives() {
+        return startLives;
+    }
+
+    public double normalFuseSeconds() {
+        return normalFuseSeconds;
+    }
+
+    public double pumpedFuseSeconds() {
+        return pumpedFuseSeconds;
+    }
+
+    public double lavaDormantSeconds() {
+        return lavaDormantSeconds;
+    }
+
+    public double lavaWarningSeconds() {
+        return lavaWarningSeconds;
+    }
+
+    public double lavaEruptingSeconds() {
+        return lavaEruptingSeconds;
     }
 
     List<Position> patrolPath(int id) {

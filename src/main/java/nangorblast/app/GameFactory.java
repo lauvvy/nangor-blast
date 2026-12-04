@@ -25,6 +25,7 @@ import nangorblast.engine.enemy.BossSystem;
 import nangorblast.engine.enemy.EnemySystem;
 import nangorblast.engine.hazard.HazardSystem;
 import nangorblast.input.Command;
+import nangorblast.mapio.GameConfig;
 import nangorblast.model.GameWorld;
 import nangorblast.model.Player;
 
@@ -88,10 +89,10 @@ public final class GameFactory {
     /** Adds player two on the free tile closest to player one's spawn point. */
     public static void addSecondPlayer(GameWorld world) {
         Player first = world.player();
-        Player probe = new Player(first.spawn(), 1, first.baseSpeed());
+        Player probe = new Player(first.spawn(), 1, first.baseSpeed(), first.startLives());
         Position spawn = LifeSystem.freeTileNear(world, probe, first.spawn())
                 .orElseThrow(() -> new InvalidMapException("No free tile for player two near " + first.spawn()));
-        world.addPlayer(new Player(spawn, 1, first.baseSpeed()));
+        world.addPlayer(new Player(spawn, 1, first.baseSpeed(), first.startLives()));
     }
 
     /**
@@ -106,6 +107,7 @@ public final class GameFactory {
         RunStats stats = RunStats.listenTo(world);
         flow.setSummary(stats::lines);
         PlayerSystem players = new PlayerSystem();
+        BombSystem bombs = new BombSystem(config.normalFuseSeconds(), config.pumpedFuseSeconds());
         ScoreSystem.attachTo(world);
         return new GameLoop(world, commands, handlers(players, flow), systems(players, lives),
                 GameLoop.DEFAULT_TICKS_PER_SECOND, GameLoop.DEFAULT_MAX_CATCH_UP_TICKS, System::nanoTime,
@@ -120,7 +122,11 @@ public final class GameFactory {
 
     /** Every command handler. {@code players} is the same instance passed to {@link #systems}. */
     public static List<CommandHandler> handlers(PlayerSystem players, GameFlow flow) {
-        return List.of(flow, players, new BombSystem());
+        return handlers(players, flow, new BombSystem());
+    }
+
+    public static List<CommandHandler> handlers(PlayerSystem players, GameFlow flow, BombSystem bombs) {
+        return List.of(flow, players, bombs);
     }
 
     /** Every system, in tick order (ARCHITECTURE.md, "Order of work inside one tick"). */
@@ -133,7 +139,7 @@ public final class GameFactory {
                 players, // 1
                 new EnemySystem(),
                 new BossSystem(),
-                new BombSystem(), // 3, then ExplosionSystem
+                bombs, // 3, then ExplosionSystem
                 new ExplosionSystem(),
                 new HazardSystem(), // 4
                 new PowerUpSystem(), // 5

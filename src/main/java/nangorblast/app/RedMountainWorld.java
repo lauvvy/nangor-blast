@@ -35,13 +35,13 @@ final class RedMountainWorld {
 
         EntityFactory entities;
         if (isRedMountain(file)) {
-            entities = new EntityFactory(config, Hades::new, LavaTile::new);
+            entities = new EntityFactory(config, Hades::new, lavaFactory(config));
         } else {
-            entities = new EntityFactory(config.playerSpeed(),
+            entities = new EntityFactory(config.playerSpeed(), config.startLives(),
                     position -> new NormalEnemy(position,
                             new PatrolBehavior(initialPatrol(rows, position)),
                             config.enemySpeed()),
-                    Hades::new, LavaTile::new);
+                    Hades::new, lavaFactory(config));
         }
 
         MapLoader loader = new MapLoader(entities, config.timeLimit());
@@ -54,8 +54,12 @@ final class RedMountainWorld {
     }
 
     static GameWorld loadCustom(Path file) {
+        return loadCustom(file, readConfig());
+    }
+
+    static GameWorld loadCustom(Path file, GameConfig config) {
         if (isRedMountain(file)) {
-            return load(file, "Red Mountain", new Random());
+            return load(file, "Red Mountain", new Random(), config);
         }
 
         GameConfig config = readConfig();

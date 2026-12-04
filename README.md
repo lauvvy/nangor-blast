@@ -10,14 +10,14 @@ The course asks each group to show object-oriented design in a working program: 
 
 ## Key Features
 
-The status column follows [`TODO.md`](docs/TODO.md). GUI bonus status updated on 4 December 2026.
+The status column follows [`TODO.md`](docs/TODO.md). Updated on 4 December 2026.
 
 | Feature | Description | Status |
 | --- | --- | --- |
-| F00 | Game initialization, map validation, restart | In progress |
+| F00 | Game initialization, map validation, restart | Done |
 | F01 | Player movement, lives, respawn | Done |
-| F02 | Normal, Pumped, and Remote Bomb | In progress |
-| F03 | Explosion | In progress |
+| F02 | Normal, Pumped, and Remote Bomb | Done |
+| F03 | Explosion | Done |
 | F04 | Indestructible, Destructible, and Reinforced Block | Done |
 | F05 | Patrol and Chase enemies, boss Hades | Done in code and tests. The arenas load Patrol enemies and Hades |
 | F06 | Five power-ups | Done |
@@ -113,10 +113,9 @@ Logs are written to `logs/nangor-blast.log`, never to the screen.
 
 | Member | NIM | Responsibility |
 | --- | --- | --- |
-| Laura Paula Gosal | 18225060 | Core contracts, game loop and concurrency, input, CLI view, game flow, MVP, integration, GUI |
-| Marshall Farrell Attalla K | 18225062 | Bomb, Explosion, Block, Power-Up, Score, Bomb Kick, Local Multiplayer |
-| Muhammad Ilham Malik Amrullah | 18225022 | Normal Enemy, boss framework, Hades, creativity feature |
-| Areli Matthew Widodo | 18225102 | Map loading and validation, Lava Tile, configuration, Map Maker, booklet, activity log |
+| Laura Paula Gosal | 18225060 | Core contracts, game loop and concurrency, input, CLI view, game flow, map loader and validator, MVP, integration, GUI, activity log |
+| Marshall Farrell Attalla K | 18225062 | Bomb, Explosion, Block, Power-Up, Score, Lava Tile, Bomb Kick, Map Maker, Local Multiplayer |
+| Muhammad Ilham Malik Amrullah | 18225022 | Normal Enemy, boss framework, Hades, configuration, How to Play and README, creativity feature, booklet |
 
 Task-level detail is in [`TODO.md`](docs/TODO.md).
 

@@ -7,7 +7,7 @@ Aturan pengisian:
 - Tambahkan satu baris di tabel milik sendiri setiap hari mengerjakan sesuatu.
 - **Kegiatan** menyebut ID task dari `TODO.md` bila ada. **Hasil** menyebut apa yang sudah jalan dan bug yang masih ada.
 - Jangan menyalin isi milik anggota lain.
-- Areli mengekspor dokumen ini menjadi satu PDF pada task `S-08`; keempat anggota tetap mengisi catatan kegiatannya sendiri.
+- Laura mengekspor dokumen ini menjadi satu PDF pada task `S-08`; setiap anggota aktif tetap mengisi catatan kegiatannya sendiri.
 
 ## Laura Paula Gosal / 18225060
 
@@ -48,6 +48,7 @@ Aturan pengisian:
 | 4 Desember 2026 | `G-01`–`G-04` penyempurnaan GUI dan uji Red Mountain | Merapikan panel 3D dan How to Play dengan keycap P1 dan P2 serta pintasan Esc. Menambahkan loading 3,5 detik, animasi serangan Hades, cahaya respawn, dan panel hasil dengan animasi skor. Uji satu ronde di Windows mengalahkan kelima Normal Enemy dan Hades hingga pintu keluar terbuka. Build JDK 21 dan 422 tes lulus. |
 | 4 Desember 2026 | `X-06` Customize Character dan `X-08` Animated Background | Menyelesaikan transisi ke Customize dan memeriksa penampilan kedua pemain, pratinjau 360°, dan opsi penampilan. Memeriksa aliran lava serta bara bergerak di lobi dan arena Red Mountain. Kedua tugas dicatat selesai di `feat/G-04-gui-animation`. |
 | 4 Desember 2026 | `X-07` audio loading, respawn, dan hasil ronde | Menambahkan audio saat loading dan respawn, fanfare kemenangan 7,4 detik, dan melodi Game Over 6,8 detik. Uji OpenAL memeriksa pemutaran sekali, SFX senyap pada level 0, dan penghentian audio saat keluar dari panel hasil. |
+| 4 Desember 2026 | `X-01` dokumentasi lima design pattern | Mencocokkan Strategy, Simple Factory, Observer, Command, dan Adapter dengan implementasi Java. Menambahkan tautan ke kelas yang menerapkan setiap pola dan menjelaskan alasannya di `ARCHITECTURE.md`. Build JDK 21 berhasil dan 362 tes lulus. |
 
 ## Marshall Farrell Attalla K / 18225062
 
@@ -94,6 +95,8 @@ Aturan pengisian:
 | 3 Desember 2026 | `M-05` konfigurasi dan integrasi musuh Red Mountain |  Menambahkan `config/game.properties` dan `GameConfig` untuk membaca kecepatan pemain, batas waktu, lima rute patroli, dan ID Chase Enemy. Menghubungkan konfigurasi ke `EntityFactory` dan `RedMountainWorld`. Musuh ke-4 dan ke-5 kini memakai `ChaseBehavior` pada map bawaan. Menyesuaikan tes kontak pemain dan ledakan bom dengan pergerakan musuh pada rute baru. Laporan Gradle lokal mencatat 360 tes lulus. |
 | 4 Desember 2026 | `M-05` kecepatan musuh dan konfigurasi permainan | Menghubungkan `enemy.speed` ke pembuatan Normal Enemy pada Red Mountain dan map kustom. Menambahkan pembacaan tick rate, nyawa awal, durasi sumbu bom, peluang drop power-up, serta durasi fase lava di `GameConfig`. Pengaturan tersebut masih perlu dihubungkan ke sistem permainan masing-masing. |
 | 4 Desember 2026 | `M-05` peluang drop power-up | Menghubungkan `powerUp.dropChance` dari `GameConfig` ke `GameWorld` untuk map bawaan dan kustom. Saat Destructible Block hancur, `PowerUpSystem` memakai peluang drop milik world tersebut. Menambahkan tes untuk peluang 0 dan 1 serta memeriksa bahwa blok terakhir tetap memberi Remote Detonator saat peluang drop 0 dan item belum tersedia. Seluruh 13 tes `PowerUpSystemTest` lulus. |
+| 4 Desember 2026 | `M-05` penyambungan penuh `game.properties` dan tes konfigurasi | Mengekspos getter serta menyambungkan `game.ticksPerSecond`, `player.startLives` (termasuk `LifeSystem` dan 2P), `bomb.normalFuseSeconds`, `bomb.pumpedFuseSeconds` (satu instance `BombSystem` bersama di `GameFactory`), serta `lava.dormantSeconds`, `lava.warningSeconds`, dan `lava.eruptingSeconds` ke gameplay. Menambahkan `GameConfigTest` (5 tes validasi `ConfigLoadException` dengan nama key) dan tes end-to-end konfigurasi di `RedMountainWorldTest`. `gradlew build` lulus dengan `-Xlint:all -Werror`, total 368 tes hijau. |
+| 4 Desember 2026 | `M-06` sinkronisasi `README.md` dan penyelesaian How to Play | Memverifikasi layar How to Play menampilkan tujuan dan seluruh 16 kontrol dari key bindings melalui `GameFlowTest`. Menyinkronkan tabel fitur `F00`–`F09` & bonus `B01`–`BXX`, daftar target `Makefile` (`run-2p`, `map-maker`, `run-map`, `spike`), serta pembagian tugas tim di `README.md` agar sesuai dengan `docs/TODO.md`, lalu menandai `M-06` selesai. |
 
 ## Areli Matthew Widodo / 18225102
 
