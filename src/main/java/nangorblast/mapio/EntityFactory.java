@@ -32,6 +32,7 @@ import nangorblast.model.powerup.PowerUpType;
 public final class EntityFactory {
 
     private final double playerSpeed;
+    private final int playerStartLives;
     private final GameConfig config;
     private final Function<Position, ? extends Entity> enemyFactory;
     private final Function<Position, ? extends Entity> bossFactory;
@@ -47,25 +48,37 @@ public final class EntityFactory {
             Function<Position, ? extends Entity> enemyFactory,
             Function<Position, ? extends Entity> bossFactory,
             Function<Position, ? extends Entity> lavaFactory) {
-        this(null, playerSpeed, enemyFactory, bossFactory, lavaFactory);
+        this(null, playerSpeed, Player.START_LIVES, enemyFactory, bossFactory, lavaFactory);
+    }
+
+    public EntityFactory(double playerSpeed, int playerStartLives,
+            Function<Position, ? extends Entity> enemyFactory,
+            Function<Position, ? extends Entity> bossFactory,
+            Function<Position, ? extends Entity> lavaFactory) {
+        this(null, playerSpeed, playerStartLives, enemyFactory, bossFactory, lavaFactory);
     }
 
     public EntityFactory(GameConfig config,
             Function<Position, ? extends Entity> bossFactory,
             Function<Position, ? extends Entity> lavaFactory) {
-        this(config, config.playerSpeed(),
+        this(config, config.playerSpeed(), config.startLives(),
                 position -> createEnemy(config, position), bossFactory, lavaFactory);
     }
 
-    private EntityFactory(GameConfig config, double playerSpeed,
+    private EntityFactory(GameConfig config, double playerSpeed, int playerStartLives,
             Function<Position, ? extends Entity> enemyFactory,
             Function<Position, ? extends Entity> bossFactory,
             Function<Position, ? extends Entity> lavaFactory) {
         if (!Double.isFinite(playerSpeed) || playerSpeed <= 0) {
             throw new IllegalArgumentException("playerSpeed must be finite and positive, got " + playerSpeed);
         }
+        if (playerStartLives < 1 || playerStartLives > Player.MAX_LIVES) {
+            throw new IllegalArgumentException(
+                    "playerStartLives must be between 1 and " + Player.MAX_LIVES + ", got " + playerStartLives);
+        }
         this.config = config;
         this.playerSpeed = playerSpeed;
+        this.playerStartLives = playerStartLives;
         this.enemyFactory = Objects.requireNonNull(enemyFactory, "enemyFactory");
         this.bossFactory = Objects.requireNonNull(bossFactory, "bossFactory");
         this.lavaFactory = Objects.requireNonNull(lavaFactory, "lavaFactory");
@@ -80,9 +93,9 @@ public final class EntityFactory {
         return new NormalEnemy(spawn, patrol, config.enemySpeed());
     }
 
-    /** Player zero with the model's initial lives, bomb capacity, and blast range. */
+    /** Player zero with the configured starting lives and the model's initial bomb capacity and blast range. */
     public Player createPlayer(Position position) {
-        return new Player(position, 0, playerSpeed);
+        return new Player(position, 0, playerSpeed, playerStartLives);
     }
 
     /** Every supported symbol creates one entity, including a FloorTile for {@code '.'}. */

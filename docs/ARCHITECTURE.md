@@ -26,7 +26,7 @@ Each member runs `make spike` in the terminal they will use, follows the three c
 | --- | --- | --- | --- | --- | --- | --- |
 | Laura | Windows, VS Code integrated terminal (PowerShell) | `windows-vtp` | Yes | No | No | No, only the last key (D/RIGHT) repeats |
 | Marshall | Windows 11, Claude desktop Terminal panel (PowerShell 5.1) | `xterm-256color` | Yes | No | No | No, only the last key (D) repeats |
-| Ilham | | | | | | |
+| Ilham | Windows, VS Code integrated terminal (PowerShell) | `windows-vtp` | Yes | No | No | No, only the last key repeats |
 | Areli | | | | | | |
 
 ## System Structure

@@ -29,7 +29,6 @@ public final class GameLoop implements Runnable {
 
     private static final Logger LOG = LoggerFactory.getLogger(GameLoop.class);
 
-    // M-05 moves these into config/game.properties.
     public static final int DEFAULT_TICKS_PER_SECOND = 20;
     public static final int DEFAULT_MAX_CATCH_UP_TICKS = 5;
 
@@ -37,6 +36,7 @@ public final class GameLoop implements Runnable {
     private final BlockingQueue<Command> commands;
     private final List<CommandHandler> handlers;
     private final List<GameSystem> systems;
+    private final int ticksPerSecond;
     private final double dt;
     private final long dtNanos;
     private final int maxCatchUpTicks;
@@ -74,12 +74,18 @@ public final class GameLoop implements Runnable {
         this.commands = Objects.requireNonNull(commands, "commands");
         this.handlers = List.copyOf(handlers);
         this.systems = List.copyOf(systems);
+        this.ticksPerSecond = ticksPerSecond;
         this.dt = 1.0 / ticksPerSecond;
         this.dtNanos = 1_000_000_000L / ticksPerSecond;
         this.maxCatchUpTicks = maxCatchUpTicks;
         this.clock = Objects.requireNonNull(clock, "clock");
         this.snapshots = Objects.requireNonNull(snapshots, "snapshots");
         this.snapshot = snapshots.apply(world);
+    }
+
+    /** Configured simulation ticks per second. */
+    public int ticksPerSecond() {
+        return ticksPerSecond;
     }
 
     /** The latest published snapshot. Safe to call from any thread. */
